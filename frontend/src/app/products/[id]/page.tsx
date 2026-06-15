@@ -4,19 +4,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
-import ProductCard from "@/components/products/ProductCard";
+import RecommendationsSection from "@/components/products/RecommendationsSection";
 import {
   Button,
   Icon,
   ImageTile,
   QtyStepper,
-  SectionHead,
   Stars,
   StockBadge,
 } from "@/components/ui";
 import { categoryMeta } from "@/lib/catalog";
 import { formatCurrency, formatCurrencyShort } from "@/lib/format";
 import { calculateDistance, formatDistance } from "@/lib/geo";
+import { getSimilarProducts } from "@/lib/services/recommendations-http";
 import { useStore } from "@/lib/store";
 
 const Map = dynamic(() => import("@/components/map/Map"), {
@@ -94,9 +94,6 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const gallery = product.images?.length ? product.images : [product.image];
   const thumbs = gallery.slice(0, 4);
   const outOfStock = product.stock === 0;
-  const related = products
-    .filter((x) => x.category === product.category && x.id !== product.id)
-    .slice(0, 4);
 
   return (
     <div className="agro-wrap" style={{ padding: "20px 0 60px" }}>
@@ -508,17 +505,15 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {/* Related */}
-      {related.length > 0 && (
-        <section style={{ marginTop: 44 }}>
-          <SectionHead title="También te puede gustar" />
-          <div className="agro-grid">
-            {related.map((x) => (
-              <ProductCard key={x.id} product={x} userCoords={userCoords} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* AI: content-based similar products (with natural-language rationale) */}
+      <RecommendationsSection
+        title="Productos similares"
+        fetcher={() =>
+          getSimilarProducts(product.id, { limit: 4, explain: true })
+        }
+        deps={[product.id]}
+        userCoords={userCoords}
+      />
     </div>
   );
 }

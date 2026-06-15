@@ -120,6 +120,27 @@ class ConfigService {
     };
   }
 
+  public getGeminiConfig() {
+    // When GEMINI_API_KEY is unset the AI layer runs in "mock" mode: the
+    // recommendation engine still works (scoring is pure SQL/maths) and the
+    // explanations fall back to a deterministic, template-based summary. This
+    // mirrors the Stripe mock pattern so the whole flow is testable with no
+    // external credentials.
+    const apiKey = this.getValue('GEMINI_API_KEY', false) || '';
+    const model = this.getValue('GEMINI_MODEL', false) || 'gemini-2.0-flash';
+    const timeoutMs = Number.parseInt(
+      this.getValue('GEMINI_TIMEOUT_MS', false) || '8000',
+      10,
+    );
+    return {
+      apiKey,
+      model,
+      timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 8000,
+      // Mock mode is active whenever no API key is configured.
+      mock: apiKey.length === 0,
+    };
+  }
+
   public getMinioConfig() {
     const rawEndpoint =
       this.getValue('MINIO_ENDPOINT', false) || '192.168.100.150';

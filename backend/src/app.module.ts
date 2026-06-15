@@ -11,6 +11,7 @@ import { CartModule } from './cart/cart.module';
 import { PaymentsModule } from './payments/payments.module';
 import { OrdersModule } from './orders/orders.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UploadsModule } from './uploads/uploads.module';
     CartModule,
     PaymentsModule,
     OrdersModule,
+    RecommendationsModule,
     AuthModule,
     UploadsModule,
     TypeOrmModule.forRoot(configService.getTypeOrmConfig()),

@@ -5,11 +5,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ProductCard from "@/components/products/ProductCard";
+import RecommendationsSection from "@/components/products/RecommendationsSection";
 import { Button, Icon, ImageTile, SectionHead } from "@/components/ui";
 import { categories, type Product } from "@/data/products";
 import { categoryMeta } from "@/lib/catalog";
 import { calculateDistance } from "@/lib/geo";
 import { searchProducts } from "@/lib/services/products-http";
+import {
+  getMyRecommendations,
+  getPopularRecommendations,
+} from "@/lib/services/recommendations-http";
 import { useStore } from "@/lib/store";
 
 // Radius options (km) for the "within X km" filter.
@@ -576,6 +581,20 @@ export default function Page() {
         </div>
       ) : (
         <>
+          {/* AI: personalized hybrid recommendations (falls back to popular
+              for anonymous users / cold start). Shown only on the clean feed. */}
+          {!hasActiveFilters && (
+            <RecommendationsSection
+              title="Recomendados para ti"
+              fetcher={() =>
+                getMyRecommendations({ limit: 4, explain: true }).catch(() =>
+                  getPopularRecommendations({ limit: 4, explain: true }),
+                )
+              }
+              userCoords={userCoords}
+            />
+          )}
+
           {/* Nearby products — distance computed by the backend */}
           {!hasActiveFilters && nearbyProducts.length > 0 && (
             <section style={{ marginBottom: 44 }}>

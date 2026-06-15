@@ -79,7 +79,7 @@ function toUpdateDto(product: ProductPayload): UpdateProductDto {
   };
 }
 
-function normalizeProduct(raw: ApiProduct): Product {
+export function normalizeProduct(raw: ApiProduct): Product {
   const sellerId = raw.seller?.id || raw.sellerId;
   const sellerFromSeed = sellerId
     ? seedSellers.find((item) => item.id === sellerId)

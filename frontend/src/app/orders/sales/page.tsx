@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RequireAuth from "@/components/auth/RequireAuth";
+import DemandPanel from "@/components/orders/DemandPanel";
 import OrderDateFilter from "@/components/orders/OrderDateFilter";
 import { Badge, Button, PageTitle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
@@ -77,6 +78,10 @@ function SalesContent() {
           onFromChange={setFrom}
           onToChange={setTo}
         />
+
+        <div style={{ marginTop: 20 }}>
+          <DemandPanel from={from} to={to} />
+        </div>
 
         {error ? (
           <p style={{ marginTop: 16, fontSize: 14, color: "var(--danger)" }}>
