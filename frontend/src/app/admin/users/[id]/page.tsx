@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Badge, Button, PageTitle } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { ALL_ROLES, roleLabel } from "@/lib/roles";
 import type { Role } from "@/lib/services/auth-http";
@@ -108,132 +109,174 @@ export default function EditUserPage() {
   };
 
   if (loading) {
-    return <div className="px-4 py-8">Loading...</div>;
+    return (
+      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+        <p style={{ color: "var(--muted)" }}>Cargando…</p>
+      </div>
+    );
   }
 
   if (error && !user) {
-    return <div className="px-4 py-8 text-red-600">{error}</div>;
+    return (
+      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+        <p style={{ color: "var(--danger)" }}>{error}</p>
+      </div>
+    );
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-gray-200 p-6 shadow-sm">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">Editar usuario</h1>
-        {user ? (
-          <span
-            className={
-              user.isActive
-                ? "inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800"
-                : "inline-flex rounded-full bg-red-100 px-2 text-xs font-semibold leading-5 text-red-800"
-            }
-          >
-            {user.isActive ? "Activo" : "Suspendido"}
-          </span>
-        ) : null}
-      </div>
-
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Nombre completo
-          </label>
-          <input
-            id="name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="username"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Usuario
-          </label>
-          <input
-            id="username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <fieldset>
-          <legend className="block text-sm font-medium text-gray-700">
-            Tipo de usuario
-          </legend>
-          <div className="mt-2 space-y-2">
-            {ALL_ROLES.map((role) => (
-              <label
-                key={role}
-                className="flex items-center gap-2 text-sm text-gray-700"
-              >
-                <input
-                  type="checkbox"
-                  checked={roles.includes(role)}
-                  onChange={() => toggleRole(role)}
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                {roleLabel(role)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {notice ? <p className="text-sm text-green-600">{notice}</p> : null}
-
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? "Guardando..." : "Guardar cambios"}
-          </button>
-          <Link
-            href="/admin/users"
-            className="text-sm font-medium text-gray-600 hover:text-gray-800"
-          >
-            Volver
-          </Link>
-        </div>
-      </form>
-
-      <div className="mt-6 border-t border-gray-200 pt-4">
-        <button
-          type="button"
-          disabled={isToggling || isSelf}
-          onClick={handleToggleActive}
-          className="w-full rounded-md border border-amber-300 px-4 py-2 text-sm font-medium text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-40"
-          title={isSelf ? "No puedes cambiar tu propio estado" : undefined}
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div
+        className="agro-panel"
+        style={{ maxWidth: 460, margin: "0 auto", width: "100%" }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
         >
-          {user?.isActive ? "Suspender usuario" : "Reactivar usuario"}
-        </button>
+          <PageTitle style={{ fontSize: 26 }}>Editar usuario</PageTitle>
+          {user ? (
+            user.isActive ? (
+              <Badge icon="check">Activo</Badge>
+            ) : (
+              <Badge color="var(--danger)" background="oklch(95% 0.04 25)">
+                Suspendido
+              </Badge>
+            )
+          ) : null}
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            marginTop: 24,
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+          }}
+        >
+          <div>
+            <label htmlFor="name" className="agro-label">
+              Nombre completo
+            </label>
+            <input
+              id="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="username" className="agro-label">
+              Usuario
+            </label>
+            <input
+              id="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="agro-label">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="agro-label" style={{ padding: 0 }}>
+              Tipo de usuario
+            </legend>
+            <div
+              style={{
+                marginTop: 8,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              {ALL_ROLES.map((role) => (
+                <label
+                  key={role}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 14,
+                    color: "var(--ink)",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={roles.includes(role)}
+                    onChange={() => toggleRole(role)}
+                    style={{
+                      width: 16,
+                      height: 16,
+                      accentColor: "var(--primary)",
+                    }}
+                  />
+                  {roleLabel(role)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {error ? (
+            <p style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p style={{ margin: 0, fontSize: 14, color: "var(--primary)" }}>
+              {notice}
+            </p>
+          ) : null}
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Guardando…" : "Guardar cambios"}
+            </Button>
+            <Link href="/admin/users" className="agro-textlink">
+              Volver
+            </Link>
+          </div>
+        </form>
+
+        <div
+          style={{
+            marginTop: 24,
+            borderTop: "1px solid var(--border)",
+            paddingTop: 18,
+          }}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            full
+            disabled={isToggling || isSelf}
+            onClick={handleToggleActive}
+            title={isSelf ? "No puedes cambiar tu propio estado" : undefined}
+          >
+            {user?.isActive ? "Suspender usuario" : "Reactivar usuario"}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { Badge, Button, Icon, PageTitle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
 import {
   confirmMockPayment,
@@ -25,7 +26,7 @@ function MockPay() {
 
   useEffect(() => {
     if (!paymentId) {
-      setError("Missing payment reference.");
+      setError("Falta la referencia de pago.");
       return;
     }
     getPaymentStatus(paymentId)
@@ -37,7 +38,7 @@ function MockPay() {
         }
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Payment not found"),
+        setError(err instanceof Error ? err.message : "Pago no encontrado"),
       );
   }, [paymentId, router]);
 
@@ -49,50 +50,74 @@ function MockPay() {
       await confirmMockPayment(paymentId);
       router.push(`/checkout/success?payment=${paymentId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Payment failed");
+      setError(err instanceof Error ? err.message : "El pago falló");
       setPaying(false);
     }
   };
 
   if (error) {
     return (
-      <div className="mx-auto max-w-md text-center">
-        <p className="text-red-600">{error}</p>
-        <Link href="/cart" className="mt-4 inline-block text-indigo-600">
-          Back to cart
-        </Link>
+      <div className="agro-wrap" style={{ padding: "60px 0" }}>
+        <div style={{ maxWidth: 440, margin: "0 auto", textAlign: "center" }}>
+          <p style={{ color: "var(--danger)", fontSize: 15 }}>{error}</p>
+          <Link
+            href="/cart"
+            className="agro-textlink"
+            style={{ justifyContent: "center", marginTop: 14 }}
+          >
+            <Icon name="arrowL" size={14} />
+            Volver al carrito
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-gray-200 p-8 text-center shadow-sm">
-      <div className="mb-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">
-        Simulated payment (mock mode)
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div style={{ maxWidth: 440, margin: "0 auto" }}>
+        <div className="agro-panel" style={{ textAlign: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              marginBottom: 12,
+            }}
+          >
+            <Badge color="var(--accent-ink)" background="var(--accent)">
+              Pago simulado (modo mock)
+            </Badge>
+          </div>
+          <PageTitle style={{ fontSize: 26 }}>Confirma tu pago</PageTitle>
+          <p
+            style={{
+              marginTop: 8,
+              color: "var(--muted)",
+              fontSize: 14,
+            }}
+          >
+            Importe a pagar:{" "}
+            <span style={{ fontWeight: 600, color: "var(--ink)" }}>
+              {payment ? formatCurrency(payment.amount, payment.currency) : "…"}
+            </span>
+          </p>
+          <Button
+            size="lg"
+            full
+            icon="check"
+            onClick={handlePay}
+            disabled={paying || !payment}
+            style={{ marginTop: 20 }}
+          >
+            {paying ? "Procesando…" : "Pagar ahora"}
+          </Button>
+          <Link href="/cart" style={{ display: "block", marginTop: 10 }}>
+            <Button variant="outline" full>
+              Cancelar
+            </Button>
+          </Link>
+        </div>
       </div>
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-        Confirm your payment
-      </h1>
-      <p className="mt-2 text-gray-600">
-        Amount due:{" "}
-        <span className="font-medium text-gray-900">
-          {payment ? formatCurrency(payment.amount, payment.currency) : "…"}
-        </span>
-      </p>
-      <button
-        type="button"
-        onClick={handlePay}
-        disabled={paying || !payment}
-        className="mt-6 w-full rounded-md bg-indigo-600 px-4 py-2 text-base font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {paying ? "Processing…" : "Pay now"}
-      </button>
-      <Link
-        href="/cart"
-        className="mt-3 inline-block w-full rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-      >
-        Cancel
-      </Link>
     </div>
   );
 }
@@ -100,7 +125,18 @@ function MockPay() {
 export default function Page() {
   return (
     <Suspense
-      fallback={<div className="text-center text-gray-500">Loading…</div>}
+      fallback={
+        <div
+          className="agro-wrap"
+          style={{
+            padding: "60px 0",
+            textAlign: "center",
+            color: "var(--muted)",
+          }}
+        >
+          Cargando…
+        </div>
+      }
     >
       <MockPay />
     </Suspense>

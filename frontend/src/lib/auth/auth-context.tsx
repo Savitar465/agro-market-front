@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import {
   createContext,
   useCallback,
@@ -9,14 +10,13 @@ import {
   useRef,
   useState,
 } from "react";
-import type React from "react";
 import {
   type AuthResult,
   type AuthUser,
-  type RegisterPayload,
-  type Role,
   loginRequest,
   logoutRequest,
+  type RegisterPayload,
+  type Role,
   registerRequest,
 } from "@/lib/services/auth-http";
 

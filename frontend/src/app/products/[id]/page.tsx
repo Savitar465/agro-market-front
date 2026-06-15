@@ -1,184 +1,524 @@
-'use client'
+"use client";
 
-import {useStore} from '@/lib/store'
-import {useRouter} from 'next/navigation'
-import {useState, use} from 'react'
-import Link from 'next/link'
-import {calculateDistance, formatDistance} from '@/lib/geo'
-import dynamic from 'next/dynamic'
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { use, useState } from "react";
+import ProductCard from "@/components/products/ProductCard";
+import {
+  Button,
+  Icon,
+  ImageTile,
+  QtyStepper,
+  SectionHead,
+  Stars,
+  StockBadge,
+} from "@/components/ui";
+import { categoryMeta } from "@/lib/catalog";
+import { formatCurrency, formatCurrencyShort } from "@/lib/format";
+import { calculateDistance, formatDistance } from "@/lib/geo";
+import { useStore } from "@/lib/store";
 
-const Map = dynamic(() => import('@/components/map/Map'), { 
-    ssr: false,
-    loading: () => <div className="h-full w-full bg-gray-100 animate-pulse flex items-center justify-center">Loading Map...</div>
-})
+const Map = dynamic(() => import("@/components/map/Map"), {
+  ssr: false,
+  loading: () => (
+    <div
+      style={{
+        height: "100%",
+        width: "100%",
+        background: "var(--surface-2)",
+        display: "grid",
+        placeItems: "center",
+        color: "var(--muted)",
+      }}
+    >
+      Cargando mapa…
+    </div>
+  ),
+});
 
-export default function Page({params}: { params: Promise<{ id: string }> }) {
-    const {id} = use(params)
-    const {products, productsLoading, addToCart, userCoords} = useStore()
-    const product = products.find(p => p.id === id)
-    const router = useRouter()
-    const [qty, setQty] = useState(1)
+export default function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { products, productsLoading, addToCart, userCoords } = useStore();
+  const product = products.find((p) => p.id === id);
+  const router = useRouter();
+  const [qty, setQty] = useState(1);
+  const [tab, setTab] = useState<"desc" | "seller" | "delivery">("desc");
 
-    if (productsLoading) {
-        return <div>Loading product...</div>
-    }
-
-    if (!product) {
-        return <div>Product not found</div>
-    }
-
-    const handleAddToCart = () => {
-        addToCart(product.id, qty)
-        router.push('/cart')
-    }
-
-    const distance = userCoords && product.seller?.coords 
-        ? calculateDistance(userCoords, product.seller.coords)
-        : null
-
+  if (productsLoading) {
     return (
-        <div className="bg-white">
-            <div className="pt-6">
-                {/* Image gallery */}
-                <div className="mx-auto mt-6 max-w-2xl sm:px-6 lg:grid lg:max-w-7xl lg:grid-cols-3 lg:gap-x-8 lg:px-8">
-                    <div className="aspect-h-4 aspect-w-3 hidden overflow-hidden rounded-lg lg:block">
-                        <img
-                            src={product.images?.[0] || product.image}
-                            alt={product.description}
-                            className="h-full w-full object-cover object-center"
-                        />
-                    </div>
-                    <div className="hidden lg:grid lg:grid-cols-1 lg:gap-y-8">
-                        <div className="aspect-h-2 aspect-w-3 overflow-hidden rounded-lg">
-                            <img
-                                src={product.images?.[1] || product.image}
-                                alt={product.description}
-                                className="h-full w-full object-cover object-center"
-                            />
-                        </div>
-                        <div className="aspect-h-2 aspect-w-3 overflow-hidden rounded-lg">
-                            <img
-                                src={product.images?.[2] || product.image}
-                                alt={product.description}
-                                className="h-full w-full object-cover object-center"
-                            />
-                        </div>
-                    </div>
-                    <div className="aspect-h-5 aspect-w-4 lg:aspect-h-4 lg:aspect-w-3 sm:overflow-hidden sm:rounded-lg">
-                        <img
-                            src={product.image}
-                            alt={product.description}
-                            className="h-full w-full object-cover object-center"
-                        />
-                    </div>
+      <div
+        className="agro-wrap"
+        style={{
+          padding: "60px 0",
+          textAlign: "center",
+          color: "var(--muted)",
+        }}
+      >
+        Cargando producto…
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div
+        className="agro-wrap"
+        style={{
+          padding: "60px 0",
+          textAlign: "center",
+          color: "var(--muted)",
+        }}
+      >
+        <p style={{ fontSize: 16 }}>Producto no encontrado.</p>
+        <Link href="/store" style={{ textDecoration: "none" }}>
+          <Button icon="arrowL" variant="outline" style={{ marginTop: 12 }}>
+            Volver a productos
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  const handleAddToCart = () => {
+    addToCart(product.id, qty);
+    router.push("/cart");
+  };
+
+  const distance =
+    userCoords && product.seller?.coords
+      ? calculateDistance(userCoords, product.seller.coords)
+      : null;
+
+  const cat = categoryMeta(product.category);
+  const gallery = product.images?.length ? product.images : [product.image];
+  const thumbs = gallery.slice(0, 4);
+  const outOfStock = product.stock === 0;
+  const related = products
+    .filter((x) => x.category === product.category && x.id !== product.id)
+    .slice(0, 4);
+
+  return (
+    <div className="agro-wrap" style={{ padding: "20px 0 60px" }}>
+      {/* Breadcrumb */}
+      <nav
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 7,
+          fontSize: 13,
+          color: "var(--muted)",
+          marginBottom: 18,
+          flexWrap: "wrap",
+        }}
+      >
+        <Link href="/store" className="agro-crumb">
+          Inicio
+        </Link>
+        <Icon name="chevR" size={13} />
+        <Link
+          href={`/store?category=${encodeURIComponent(product.category)}`}
+          className="agro-crumb"
+        >
+          {cat.label}
+        </Link>
+        <Icon name="chevR" size={13} />
+        <span style={{ color: "var(--ink)" }}>{product.name}</span>
+      </nav>
+
+      <div
+        className="agro-2col"
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}
+      >
+        {/* Gallery */}
+        <div>
+          <ImageTile
+            src={gallery[0]}
+            alt={product.description}
+            tone={cat.tone}
+            glyph={cat.glyph}
+            ratio="1 / 1"
+            rounded={18}
+            label="foto del producto"
+          />
+          {thumbs.length > 1 && (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(4,1fr)",
+                gap: 10,
+                marginTop: 12,
+              }}
+            >
+              {thumbs.map((src, i) => (
+                <div
+                  key={i}
+                  style={{
+                    outline:
+                      i === 0
+                        ? "2px solid var(--primary)"
+                        : "1px solid var(--border)",
+                    borderRadius: 11,
+                    overflow: "hidden",
+                  }}
+                >
+                  <ImageTile
+                    src={src}
+                    alt={product.description}
+                    tone={cat.tone + i * 8}
+                    glyph={cat.glyph}
+                    ratio="1 / 1"
+                    rounded={10}
+                  />
                 </div>
-
-                {/* Product info */}
-                <div className="mx-auto max-w-2xl px-4 pb-16 pt-10 sm:px-6 lg:grid lg:max-w-7xl lg:grid-cols-3 lg:grid-rows-[auto,auto,1fr] lg:gap-x-8 lg:px-8 lg:pb-24 lg:pt-16">
-                    <div className="lg:col-span-2 lg:border-r lg:border-gray-200 lg:pr-8">
-                        <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{product.name}</h1>
-                        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
-                                {product.category}
-                            </span>
-                            {typeof product.rating === 'number' && (
-                                <span className="flex items-center gap-1 text-sm font-medium text-amber-600">
-                                    <span aria-hidden="true">★</span>
-                                    {product.rating.toFixed(1)}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Options */}
-                    <div className="mt-4 lg:row-span-3 lg:mt-0">
-                        <h2 className="sr-only">Product information</h2>
-                        <div className="flex items-center justify-between">
-                            <p className="text-3xl tracking-tight text-gray-900">
-                                ${product.price}
-                                {product.unit && <span className="ml-2 text-base text-gray-500">{product.unit}</span>}
-                            </p>
-                            {product.stock !== undefined && (
-                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${product.stock > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                    {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="mt-10">
-                            <div className="flex items-center">
-                                <label htmlFor="quantity" className="mr-4 text-gray-900">Quantity</label>
-                                <input
-                                    type="number"
-                                    id="quantity"
-                                    name="quantity"
-                                    min="1"
-                                    value={qty}
-                                    onChange={(e) => setQty(parseInt(e.target.value))}
-                                    max={product.stock ?? 999}
-                                    className="w-20 rounded border-gray-300 px-3 py-1.5 text-gray-900"
-                                />
-                            </div>
-
-                            <button
-                                onClick={handleAddToCart}
-                                disabled={product.stock === 0}
-                                className={`mt-10 flex w-full items-center justify-center rounded-md border border-transparent px-8 py-3 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${product.stock === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
-                            >
-                                {product.stock === 0 ? 'Out of stock' : 'Add to bag'}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="py-10 lg:col-span-2 lg:col-start-1 lg:border-r lg:border-gray-200 lg:pb-16 lg:pr-8 lg:pt-6">
-                        {/* Description and details */}
-                        <div>
-                            <h3 className="sr-only">Description</h3>
-
-                            <div className="space-y-6">
-                                <p className="text-base text-gray-900">{product.description}</p>
-                            </div>
-                        </div>
-
-                        {product.seller && (
-                            <div className="mt-10">
-                                <h3 className="text-sm font-medium text-gray-900">Seller</h3>
-
-                                <div className="mt-4">
-                                    <Link
-                                        href={`/sellers/${product.seller.id}`}
-                                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
-                                    >
-                                        {product.seller.name}
-                                    </Link>
-                                    <p className="text-sm text-gray-600">{product.seller.location}</p>
-                                    {distance !== null && (
-                                        <p className="mt-1 text-sm font-medium text-indigo-600">
-                                            📍 a {formatDistance(distance)} de tu ubicación
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {product.seller?.coords && (
-                            <div className="mt-6 h-64 w-full rounded-lg overflow-hidden border border-gray-200">
-                                <Map
-                                    center={[product.seller.coords.lat, product.seller.coords.lng]}
-                                    zoom={12}
-                                    markers={[{
-                                        position: [product.seller.coords.lat, product.seller.coords.lng],
-                                        label: product.seller.name,
-                                        href: `/sellers/${product.seller.id}`
-                                    }]}
-                                    userPosition={userCoords ? [userCoords.lat, userCoords.lng] : null}
-                                    fitToMarkers={Boolean(userCoords)}
-                                />
-                            </div>
-                        )}
-                    </div>
-                </div>
+              ))}
             </div>
+          )}
         </div>
-    )
+
+        {/* Info */}
+        <div>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 12.5,
+              fontWeight: 700,
+              color: "var(--accent-ink)",
+              background: "var(--accent)",
+              padding: "5px 11px",
+              borderRadius: 999,
+            }}
+          >
+            <Icon name="sprout" size={13} stroke={2} />
+            {cat.label}
+          </span>
+          <h1
+            style={{
+              fontFamily: "var(--display)",
+              fontSize: 34,
+              fontWeight: 700,
+              margin: "12px 0 8px",
+              letterSpacing: "-.01em",
+            }}
+          >
+            {product.name}
+          </h1>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              flexWrap: "wrap",
+            }}
+          >
+            {product.seller && (
+              <Link
+                href={`/sellers/${product.seller.id}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  color: "var(--primary)",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  textDecoration: "none",
+                }}
+              >
+                <Icon name="store" size={16} />
+                {product.seller.name}
+              </Link>
+            )}
+            {typeof product.rating === "number" && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: 14,
+                  color: "var(--muted)",
+                }}
+              >
+                <Stars value={product.rating} size={14} />
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              gap: 8,
+              margin: "22px 0 6px",
+              flexWrap: "wrap",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "var(--display)",
+                fontSize: 38,
+                fontWeight: 750,
+                color: "var(--ink)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {formatCurrencyShort(product.price)}
+            </span>
+            {product.unit && (
+              <span style={{ fontSize: 15, color: "var(--faint)" }}>
+                / {product.unit}
+              </span>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              marginBottom: 22,
+            }}
+          >
+            {product.stock !== undefined && (
+              <StockBadge stock={product.stock} />
+            )}
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                fontSize: 13,
+                color: "var(--muted)",
+              }}
+            >
+              <Icon name="clock" size={14} />
+              Cosechado hoy
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: 12,
+              alignItems: "center",
+              marginBottom: 14,
+            }}
+          >
+            <QtyStepper
+              value={qty}
+              onChange={setQty}
+              size="md"
+              min={1}
+              max={product.stock ?? 99}
+            />
+            <Button
+              size="lg"
+              full
+              icon="cart"
+              onClick={handleAddToCart}
+              disabled={outOfStock}
+              style={{ flex: 1 }}
+            >
+              {outOfStock
+                ? "Agotado"
+                : `Añadir al carrito · ${formatCurrency(product.price * qty)}`}
+            </Button>
+          </div>
+
+          {/* Trust strip */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3,1fr)",
+              gap: 10,
+              marginTop: 24,
+            }}
+          >
+            {(
+              [
+                ["truck", "Entrega al día siguiente"],
+                ["leaf", "Sin agroquímicos"],
+                ["tag", "Precio justo al productor"],
+              ] as const
+            ).map(([ic, t]) => (
+              <div
+                key={t}
+                style={{
+                  background: "var(--surface-2)",
+                  borderRadius: 12,
+                  padding: "12px",
+                  textAlign: "center",
+                }}
+              >
+                <Icon name={ic} size={20} style={{ color: "var(--primary)" }} />
+                <p
+                  style={{
+                    fontSize: 11.5,
+                    color: "var(--muted)",
+                    margin: "6px 0 0",
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {t}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div
+        style={{
+          marginTop: 44,
+          borderBottom: "1px solid var(--border)",
+          display: "flex",
+          gap: 4,
+        }}
+      >
+        {(
+          [
+            ["desc", "Descripción"],
+            ["seller", "El productor"],
+            ["delivery", "Entrega"],
+          ] as const
+        ).map(([k, t]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            className={`agro-tab${tab === k ? " is-active" : ""}`}
+            style={{
+              borderBottomColor: tab === k ? "var(--primary)" : "transparent",
+              color: tab === k ? "var(--ink)" : "var(--muted)",
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <div
+        style={{
+          padding: "22px 0",
+          maxWidth: 720,
+          fontSize: 15,
+          lineHeight: 1.7,
+          color: "var(--muted)",
+        }}
+      >
+        {tab === "desc" && <p style={{ margin: 0 }}>{product.description}</p>}
+
+        {tab === "seller" &&
+          (product.seller ? (
+            <div style={{ display: "flex", gap: 16, alignItems: "start" }}>
+              <span
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 13,
+                  background: "var(--primary)",
+                  color: "var(--primary-ink)",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Icon name="sprout" size={28} />
+              </span>
+              <div>
+                <b style={{ color: "var(--ink)", fontSize: 16 }}>
+                  {product.seller.name}
+                </b>
+                {product.seller.location && (
+                  <p style={{ margin: "6px 0 0" }}>{product.seller.location}</p>
+                )}
+                {distance !== null && (
+                  <p
+                    style={{
+                      margin: "6px 0 12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      color: "var(--primary)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Icon name="pin" size={14} />a {formatDistance(distance)} de
+                    tu ubicación
+                  </p>
+                )}
+                <div style={{ marginTop: 12 }}>
+                  <Link
+                    href={`/sellers/${product.seller.id}`}
+                    style={{ textDecoration: "none" }}
+                  >
+                    <Button variant="soft" size="sm" iconRight="arrowR">
+                      Visitar la finca
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p style={{ margin: 0 }}>
+              Información del productor no disponible.
+            </p>
+          ))}
+
+        {tab === "delivery" && (
+          <p style={{ margin: 0 }}>
+            Realiza tu pedido antes de las 18:00 y recíbelo al día siguiente en
+            tu zona. Entregamos en frío para mantener la frescura
+            {product.seller?.location
+              ? ` desde ${product.seller.location}`
+              : ""}
+            .
+          </p>
+        )}
+      </div>
+
+      {/* Seller map */}
+      {product.seller?.coords && (
+        <div
+          style={{
+            marginTop: 8,
+            height: 256,
+            width: "100%",
+            borderRadius: 16,
+            overflow: "hidden",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <Map
+            center={[product.seller.coords.lat, product.seller.coords.lng]}
+            zoom={12}
+            markers={[
+              {
+                position: [
+                  product.seller.coords.lat,
+                  product.seller.coords.lng,
+                ],
+                label: product.seller.name,
+                href: `/sellers/${product.seller.id}`,
+              },
+            ]}
+            userPosition={userCoords ? [userCoords.lat, userCoords.lng] : null}
+            fitToMarkers={Boolean(userCoords)}
+          />
+        </div>
+      )}
+
+      {/* Related */}
+      {related.length > 0 && (
+        <section style={{ marginTop: 44 }}>
+          <SectionHead title="También te puede gustar" />
+          <div className="agro-grid">
+            {related.map((x) => (
+              <ProductCard key={x.id} product={x} userCoords={userCoords} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
 }

@@ -1,5 +1,5 @@
-import RequireAuth from "@/components/auth/RequireAuth";
 import type React from "react";
+import RequireAuth from "@/components/auth/RequireAuth";
 
 export default function SellLayout({
   children,

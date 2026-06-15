@@ -207,10 +207,13 @@ export async function updateProductStock(
   id: string,
   stock: number,
 ): Promise<Product> {
-  const response = await apiRequest<ApiProduct>(`${PRODUCTS_PATH}/${id}/stock`, {
-    method: "PATCH",
-    body: JSON.stringify({ stock }),
-  });
+  const response = await apiRequest<ApiProduct>(
+    `${PRODUCTS_PATH}/${id}/stock`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ stock }),
+    },
+  );
 
   return normalizeProduct(response);
 }

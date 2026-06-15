@@ -1,10 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import type React from "react";
+import { useEffect } from "react";
 import { useAuth } from "@/lib/auth/auth-context";
 import type { Role } from "@/lib/services/auth-http";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import type React from "react";
 
 type RequireAuthProps = Readonly<{
   children: React.ReactNode;

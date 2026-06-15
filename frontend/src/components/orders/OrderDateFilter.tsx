@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui";
+
 type OrderDateFilterProps = {
   from: string;
   to: string;
@@ -14,43 +16,56 @@ export default function OrderDateFilter({
   onFromChange,
   onToChange,
 }: OrderDateFilterProps) {
-  const inputClassName =
-    "mt-1 block rounded-md border border-gray-300 px-3 py-1.5 text-sm " +
-    "text-gray-900 focus:border-indigo-500 focus:outline-none";
-
   return (
-    <div className="mt-6 flex flex-wrap items-end gap-3">
-      <label className="block text-sm font-medium text-gray-700">
-        Desde
+    <div
+      style={{
+        marginTop: 24,
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "flex-end",
+        gap: 14,
+      }}
+    >
+      <div>
+        <label className="agro-label" htmlFor="order-filter-from">
+          Desde
+        </label>
         <input
+          id="order-filter-from"
           type="date"
           value={from}
           max={to || undefined}
           onChange={(event) => onFromChange(event.target.value)}
-          className={inputClassName}
+          className="agro-field"
+          style={{ width: "auto" }}
         />
-      </label>
-      <label className="block text-sm font-medium text-gray-700">
-        Hasta
+      </div>
+      <div>
+        <label className="agro-label" htmlFor="order-filter-to">
+          Hasta
+        </label>
         <input
+          id="order-filter-to"
           type="date"
           value={to}
           min={from || undefined}
           onChange={(event) => onToChange(event.target.value)}
-          className={inputClassName}
+          className="agro-field"
+          style={{ width: "auto" }}
         />
-      </label>
+      </div>
       {from || to ? (
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
+          icon="x"
           onClick={() => {
             onFromChange("");
             onToChange("");
           }}
-          className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
         >
           Limpiar
-        </button>
+        </Button>
       ) : null}
     </div>
   );

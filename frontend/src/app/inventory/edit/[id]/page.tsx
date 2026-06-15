@@ -1,243 +1,312 @@
-'use client'
+"use client";
 
-import {useStore} from '@/lib/store'
-import {useRouter} from 'next/navigation'
-import {categories, Product, ProductStatus} from '@/data/products'
-import {useForm} from "react-hook-form";
-import {useEffect, useState, use} from "react";
-import ImageUploader from '@/components/products/ImageUploader'
+import { useRouter } from "next/navigation";
+import { use, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import ImageUploader from "@/components/products/ImageUploader";
+import { Button, Icon, PageTitle } from "@/components/ui";
+import { categories, type Product, type ProductStatus } from "@/data/products";
+import { useStore } from "@/lib/store";
 
-type ProductFormValues = Omit<Product, 'id' | 'image' | 'images' | 'seller'>
+type ProductFormValues = Omit<Product, "id" | "image" | "images" | "seller">;
 
-export default function EditProductPage({params}: { params: Promise<{ id: string }> }) {
-    const {id} = use(params)
-    const {inventory, inventoryLoading, refreshInventory, updateProduct} = useStore()
-    const router = useRouter()
-    const product = inventory.find(p => p.id === id)
+export default function EditProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params);
+  const { inventory, inventoryLoading, refreshInventory, updateProduct } =
+    useStore();
+  const router = useRouter();
+  const product = inventory.find((p) => p.id === id);
 
-    const {register, handleSubmit, reset, formState: {isSubmitting}} = useForm<ProductFormValues>()
-    const [images, setImages] = useState<string[]>([])
-    const [formError, setFormError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { isSubmitting },
+  } = useForm<ProductFormValues>();
+  const [images, setImages] = useState<string[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
 
-    // Load the seller inventory if the user landed here directly.
-    useEffect(() => {
-        if (inventory.length === 0) {
-            void refreshInventory()
-        }
-    }, [inventory.length, refreshInventory])
-
-    useEffect(() => {
-        if (product) {
-            reset({
-                name: product.name,
-                description: product.description,
-                price: product.price,
-                unit: product.unit,
-                category: product.category,
-                stock: product.stock,
-                status: product.status,
-            })
-            setImages(product.images && product.images.length > 0
-                ? product.images
-                : product.image ? [product.image] : [])
-        }
-    }, [product, reset])
-
-    if (inventoryLoading && !product) {
-        return <div>Loading product...</div>
+  // Load the seller inventory if the user landed here directly.
+  useEffect(() => {
+    if (inventory.length === 0) {
+      void refreshInventory();
     }
+  }, [inventory.length, refreshInventory]);
 
-    if (!product) {
-        return <div>Product not found in your inventory</div>
+  useEffect(() => {
+    if (product) {
+      reset({
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        unit: product.unit,
+        category: product.category,
+        stock: product.stock,
+        status: product.status,
+      });
+      setImages(
+        product.images && product.images.length > 0
+          ? product.images
+          : product.image
+            ? [product.image]
+            : [],
+      );
     }
+  }, [product, reset]);
 
-    const onSubmit = async (data: ProductFormValues) => {
-        setFormError(null)
-
-        if (images.length === 0) {
-            setFormError('Please keep at least one product image.')
-            return
-        }
-
-        try {
-            await updateProduct({
-                ...product,
-                ...data,
-                image: images[0],
-                images,
-            })
-            router.push('/inventory')
-        } catch (error) {
-            setFormError(error instanceof Error ? error.message : 'Unable to update product')
-        }
-    }
-
+  if (inventoryLoading && !product) {
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8 divide-y divide-gray-200">
-            <div className="space-y-8 divide-y divide-gray-200">
-                <div>
-                    <div>
-                        <h3 className="text-lg font-medium leading-6 text-gray-900">Edit product: {product.name}</h3>
-                        <p className="mt-1 text-sm text-gray-500">Update the product information.</p>
-                    </div>
+      <div
+        className="agro-wrap"
+        style={{ padding: "28px 0 60px", color: "var(--muted)" }}
+      >
+        Cargando producto…
+      </div>
+    );
+  }
 
-                    <div className="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
-                        <div className="sm:col-span-4">
-                            <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                                Product name
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
-                                <input
-                                    {...register('name', {required: true})}
-                                    type="text"
-                                    id="name"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                />
-                                </div>
-                            </div>
-                        </div>
+  if (!product) {
+    return (
+      <div
+        className="agro-wrap"
+        style={{ padding: "28px 0 60px", color: "var(--muted)" }}
+      >
+        Producto no encontrado en tu inventario
+      </div>
+    );
+  }
 
-                        <div className="sm:col-span-2">
-                            <label htmlFor="status" className="block text-sm font-medium text-gray-700">
-                                Status
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[select:focus-within]:outline-2 has-[select:focus-within]:-outline-offset-2 has-[select:focus-within]:outline-indigo-600">
-                                <select
-                                    {...register('status')}
-                                    id="status"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 focus:outline-none sm:text-sm"
-                                >
-                                    <option value={"PUBLISHED" satisfies ProductStatus}>Published</option>
-                                    <option value={"SUSPENDED" satisfies ProductStatus}>Suspended</option>
-                                </select>
-                                </div>
-                            </div>
-                        </div>
+  const onSubmit = async (data: ProductFormValues) => {
+    setFormError(null);
 
-                        <div className="sm:col-span-6">
-                            <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-                                Description
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
-                                <textarea
-                                    {...register('description', {required: true})}
-                                    id="description"
-                                    rows={3}
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                />
-                                </div>
-                            </div>
-                        </div>
+    if (images.length === 0) {
+      setFormError("Conserva al menos una imagen del producto.");
+      return;
+    }
 
-                        <div className="sm:col-span-2">
-                            <label htmlFor="price" className="block text-sm font-medium text-gray-700">
-                                Price
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
-                                <input
-                                    {...register('price', {required: true, valueAsNumber: true, min: 0})}
-                                    type="number"
-                                    id="price"
-                                    step="0.01"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                />
-                                </div>
-                            </div>
-                        </div>
+    try {
+      await updateProduct({
+        ...product,
+        ...data,
+        image: images[0],
+        images,
+      });
+      router.push("/inventory");
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el producto",
+      );
+    }
+  };
 
-                        <div className="sm:col-span-2">
-                            <label htmlFor="unit" className="block text-sm font-medium text-gray-700">
-                                Unit
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
-                                <input
-                                    {...register('unit')}
-                                    type="text"
-                                    id="unit"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                />
-                                </div>
-                            </div>
-                        </div>
+  return (
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div style={{ marginBottom: 22 }}>
+        <PageTitle>Editar producto</PageTitle>
+        <p style={{ margin: "6px 0 0", color: "var(--muted)", fontSize: 14 }}>
+          Actualiza la información de <b>{product.name}</b>.
+        </p>
+      </div>
 
-                        <div className="sm:col-span-2">
-                            <label htmlFor="category" className="block text-sm font-medium text-gray-700">
-                                Category
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[select:focus-within]:outline-2 has-[select:focus-within]:-outline-offset-2 has-[select:focus-within]:outline-indigo-600">
-                                <select
-                                    {...register('category', {required: true})}
-                                    id="category"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                >
-                                    {categories.map(c => <option key={c}>{c}</option>)
-                                    }
-                                </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="sm:col-span-3">
-                            <label htmlFor="stock" className="block text-sm font-medium text-gray-700">
-                                Stock
-                            </label>
-                            <div className="mt-2">
-                                <div
-                                    className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 has-[input:focus-within]:outline-2 has-[input:focus-within]:-outline-offset-2 has-[input:focus-within]:outline-indigo-600">
-                                <input
-                                    {...register('stock', {required: true, valueAsNumber: true, min: 0})}
-                                    type="number"
-                                    id="stock"
-                                    className="block min-w-0 grow py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm"
-                                />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="sm:col-span-6">
-                            <label className="block text-sm font-medium text-gray-700">
-                                Product images
-                            </label>
-                            <div className="mt-2">
-                                <ImageUploader value={images} onChange={setImages} />
-                            </div>
-                        </div>
-                    </div>
-                </div>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 20,
+          maxWidth: 760,
+        }}
+      >
+        <section className="agro-panel">
+          <h3
+            style={{
+              fontSize: 16,
+              fontWeight: 650,
+              margin: "0 0 16px",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Icon name="box" size={18} style={{ color: "var(--primary)" }} />{" "}
+            Detalles del producto
+          </h3>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}
+          >
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="name" className="agro-label">
+                Nombre del producto
+              </label>
+              <input
+                {...register("name", { required: true })}
+                type="text"
+                id="name"
+                className="agro-field"
+              />
             </div>
 
-            {formError && <p className="pt-4 text-sm text-red-600">{formError}</p>}
-
-            <div className="pt-5">
-                <div className="flex justify-end">
-                    <button
-                        type="button"
-                        onClick={() => router.back()}
-                        className="rounded-md border cursor-pointer border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="ml-3 inline-flex justify-center cursor-pointer rounded-md border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50"
-                    >
-                        {isSubmitting ? 'Saving…' : 'Save Changes'}
-                    </button>
-                </div>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label htmlFor="description" className="agro-label">
+                Descripción
+              </label>
+              <textarea
+                {...register("description", { required: true })}
+                id="description"
+                rows={3}
+                className="agro-field"
+                style={{ minHeight: 90, resize: "vertical" }}
+              />
             </div>
-        </form>
-    )
+
+            <div>
+              <label htmlFor="category" className="agro-label">
+                Categoría
+              </label>
+              <div className="agro-select-wrap" style={{ width: "100%" }}>
+                <select
+                  {...register("category", { required: true })}
+                  id="category"
+                  className="agro-select"
+                  style={{ flex: 1 }}
+                >
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+                <Icon name="chevD" size={14} />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="status" className="agro-label">
+                Estado
+              </label>
+              <div className="agro-select-wrap" style={{ width: "100%" }}>
+                <select
+                  {...register("status")}
+                  id="status"
+                  className="agro-select"
+                  style={{ flex: 1 }}
+                >
+                  <option value={"PUBLISHED" satisfies ProductStatus}>
+                    Publicado
+                  </option>
+                  <option value={"SUSPENDED" satisfies ProductStatus}>
+                    Suspendido
+                  </option>
+                </select>
+                <Icon name="chevD" size={14} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="agro-panel">
+          <h3
+            style={{
+              fontSize: 16,
+              fontWeight: 650,
+              margin: "0 0 16px",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Icon name="tag" size={18} style={{ color: "var(--primary)" }} />{" "}
+            Precio y stock
+          </h3>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: 14,
+            }}
+          >
+            <div>
+              <label htmlFor="price" className="agro-label">
+                Precio (Bs)
+              </label>
+              <input
+                {...register("price", {
+                  required: true,
+                  valueAsNumber: true,
+                  min: 0,
+                })}
+                type="number"
+                id="price"
+                step="0.01"
+                className="agro-field"
+              />
+            </div>
+            <div>
+              <label htmlFor="unit" className="agro-label">
+                Unidad
+              </label>
+              <input
+                {...register("unit")}
+                type="text"
+                id="unit"
+                placeholder="kg, docena, atado…"
+                className="agro-field"
+              />
+            </div>
+            <div>
+              <label htmlFor="stock" className="agro-label">
+                Stock
+              </label>
+              <input
+                {...register("stock", {
+                  required: true,
+                  valueAsNumber: true,
+                  min: 0,
+                })}
+                type="number"
+                id="stock"
+                className="agro-field"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="agro-panel">
+          <h3
+            style={{
+              fontSize: 16,
+              fontWeight: 650,
+              margin: "0 0 16px",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Icon name="grid" size={18} style={{ color: "var(--primary)" }} />{" "}
+            Imágenes del producto
+          </h3>
+          <ImageUploader value={images} onChange={setImages} />
+        </section>
+
+        {formError && (
+          <p style={{ color: "var(--danger)", fontSize: 14, margin: 0 }}>
+            {formError}
+          </p>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+          <Button type="button" variant="outline" onClick={() => router.back()}>
+            Cancelar
+          </Button>
+          <Button type="submit" icon="check" disabled={isSubmitting}>
+            {isSubmitting ? "Guardando…" : "Guardar cambios"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
 }

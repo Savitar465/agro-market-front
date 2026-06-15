@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, PageTitle } from "@/components/ui";
 import { ALL_ROLES, roleLabel } from "@/lib/roles";
 import type { Role } from "@/lib/services/auth-http";
 import { createUser } from "@/lib/services/users-http";
@@ -46,122 +47,139 @@ export default function CreateUserPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-gray-200 p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-gray-900">Crear usuario</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Como administrador puedes crear cuentas con cualquier tipo de usuario.
-      </p>
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div
+        className="agro-panel"
+        style={{ maxWidth: 460, margin: "0 auto", width: "100%" }}
+      >
+        <PageTitle style={{ fontSize: 26 }}>Crear usuario</PageTitle>
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--muted)" }}>
+          Como administrador puedes crear cuentas con cualquier tipo de usuario.
+        </p>
 
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Nombre completo
-          </label>
-          <input
-            id="name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="username"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Usuario
-          </label>
-          <input
-            id="username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Contraseña
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo.
-          </p>
-        </div>
-
-        <fieldset>
-          <legend className="block text-sm font-medium text-gray-700">
-            Tipo de usuario
-          </legend>
-          <div className="mt-2 space-y-2">
-            {ALL_ROLES.map((role) => (
-              <label
-                key={role}
-                className="flex items-center gap-2 text-sm text-gray-700"
-              >
-                <input
-                  type="checkbox"
-                  checked={roles.includes(role)}
-                  onChange={() => toggleRole(role)}
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                {roleLabel(role)}
-              </label>
-            ))}
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            marginTop: 24,
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+          }}
+        >
+          <div>
+            <label htmlFor="name" className="agro-label">
+              Nombre completo
+            </label>
+            <input
+              id="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="agro-field"
+            />
           </div>
-        </fieldset>
 
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          <div>
+            <label htmlFor="username" className="agro-label">
+              Usuario
+            </label>
+            <input
+              id="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="agro-field"
+            />
+          </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSubmitting ? "Creando..." : "Crear usuario"}
-          </button>
-          <Link
-            href="/admin/users"
-            className="text-sm font-medium text-gray-600 hover:text-gray-800"
-          >
-            Cancelar
-          </Link>
-        </div>
-      </form>
+          <div>
+            <label htmlFor="email" className="agro-label">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="agro-label">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="agro-field"
+            />
+            <p
+              style={{ margin: "6px 0 0", fontSize: 12, color: "var(--muted)" }}
+            >
+              Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo.
+            </p>
+          </div>
+
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="agro-label" style={{ padding: 0 }}>
+              Tipo de usuario
+            </legend>
+            <div
+              style={{
+                marginTop: 8,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              {ALL_ROLES.map((role) => (
+                <label
+                  key={role}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    fontSize: 14,
+                    color: "var(--ink)",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={roles.includes(role)}
+                    onChange={() => toggleRole(role)}
+                    style={{
+                      width: 16,
+                      height: 16,
+                      accentColor: "var(--primary)",
+                    }}
+                  />
+                  {roleLabel(role)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {error ? (
+            <p style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>
+              {error}
+            </p>
+          ) : null}
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creando…" : "Crear usuario"}
+            </Button>
+            <Link href="/admin/users" className="agro-textlink">
+              Cancelar
+            </Link>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

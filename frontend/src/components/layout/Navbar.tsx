@@ -1,598 +1,594 @@
 "use client";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  Popover,
-  PopoverButton,
-  PopoverGroup,
-  PopoverPanel,
-  Tab,
-  TabGroup,
-  TabList,
-  TabPanel,
-  TabPanels,
-} from "@headlessui/react";
-import {
-  Bars3Icon,
-  MagnifyingGlassIcon,
-  ShoppingBagIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
-import { categories } from "@/data/products";
+import { useState } from "react";
+import { Icon } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useStore } from "@/lib/store";
+
+function TopBanner() {
+  return (
+    <div
+      style={{
+        background: "var(--ink)",
+        color: "var(--bg)",
+        textAlign: "center",
+        fontSize: 12.5,
+        padding: "7px 16px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        letterSpacing: ".01em",
+      }}
+    >
+      <Icon name="truck" size={15} />
+      <span>
+        Envío <b>gratis</b> en pedidos superiores a <b>Bs 100</b> · Cosecha del
+        día desde productores locales
+      </span>
+    </div>
+  );
+}
+
+function Logo() {
+  return (
+    <Link
+      href="/store"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 9,
+        textDecoration: "none",
+      }}
+    >
+      <span
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 10,
+          background: "var(--primary)",
+          color: "var(--primary-ink)",
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+        }}
+      >
+        <Icon name="sprout" size={20} stroke={2} />
+      </span>
+      <span
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          lineHeight: 1,
+          textAlign: "left",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: "var(--display)",
+            fontSize: 19,
+            fontWeight: 700,
+            color: "var(--ink)",
+            letterSpacing: "-.01em",
+          }}
+        >
+          Agro<span style={{ color: "var(--primary)" }}>Market</span>
+        </span>
+        <span
+          style={{
+            fontSize: 9.5,
+            color: "var(--faint)",
+            letterSpacing: ".14em",
+            textTransform: "uppercase",
+            marginTop: 2,
+          }}
+        >
+          Del campo a tu mesa
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 export default function Navbar({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const router = useRouter();
   const { isAuthenticated, isAuthLoading, logout, isSeller, isAdmin } =
     useAuth();
   const canSell = isSeller || isAdmin;
-  const { cart, products, sellers } = useStore();
+  const { cart } = useStore();
   const cartCount = cart.reduce(
     (sum, item) => sum + (Number(item.quantity) || 0),
     0,
   );
-  const navigation = {
-    categories: categories.map((c) => ({
-      id: c,
-      name: c,
-      featured: products
-        .filter((p) => p.category === c)
-        .slice(0, 2)
-        .map((p) => ({
-          name: p.name,
-          href: `/products/${p.id}`,
-          imageSrc: p.image,
-          imageAlt: p.description,
-        })),
-      sections: [
-        {
-          id: "all",
-          name: `All ${c}`,
-          items: products
-            .filter((p) => p.category === c)
-            .map((p) => ({
-              name: p.name,
-              href: `/products/${p.id}`,
-            })),
-        },
-      ],
-    })),
-  };
 
   const handleLogout = async () => {
+    setAccountOpen(false);
+    setMenuOpen(false);
     await logout();
     router.push("/login");
   };
 
+  const submitSearch = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const input = e.currentTarget.elements.namedItem("q") as HTMLInputElement;
+    router.push(`/store?q=${encodeURIComponent(input.value)}`);
+  };
+
+  // Account menu rows, gated by role.
+  const accountLinks: {
+    href: string;
+    label: string;
+    icon: Parameters<typeof Icon>[0]["name"];
+  }[] = [];
+  if (canSell) {
+    accountLinks.push(
+      { href: "/inventory", label: "Mi inventario", icon: "box" },
+      { href: "/sell", label: "Publicar producto", icon: "plus" },
+      {
+        href: "/sellers/create",
+        label: "Mi perfil de vendedor",
+        icon: "store",
+      },
+      { href: "/orders/sales", label: "Pedidos recibidos", icon: "clipboard" },
+    );
+  }
+  accountLinks.push({
+    href: "/orders",
+    label: "Mis pedidos",
+    icon: "clipboard",
+  });
+  accountLinks.push({ href: "/profile", label: "Mi perfil", icon: "user" });
+  if (isAdmin) {
+    accountLinks.push({
+      href: "/admin/users",
+      label: "Administración",
+      icon: "layers",
+    });
+  }
+
   return (
-    <div className="bg-white h-dvh">
-      {/* Mobile menu */}
-      <Dialog open={open} onClose={setOpen} className="relative z-40 lg:hidden">
-        <DialogBackdrop
-          transition
-          className="fixed inset-0 bg-black/25 transition-opacity duration-300 ease-linear data-closed:opacity-0"
-        />
-        <div className="fixed inset-0 z-40 flex">
-          <DialogPanel
-            transition
-            className="relative flex w-full max-w-xs transform flex-col overflow-y-auto bg-white pb-12 shadow-xl transition duration-300 ease-in-out data-closed:-translate-x-full"
-          >
-            <div className="flex px-4 pt-5 pb-2">
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="relative -m-2 inline-flex items-center justify-center rounded-md p-2 text-gray-400"
-              >
-                <span className="absolute -inset-0.5" />
-                <span className="sr-only">Close menu</span>
-                <XMarkIcon aria-hidden="true" className="size-6" />
-              </button>
-            </div>
-
-            {/* Links */}
-            <TabGroup className="mt-2">
-              <div className="border-b border-gray-200">
-                <TabList className="-mb-px flex space-x-8 px-4">
-                  {navigation.categories.map((category) => (
-                    <Tab
-                      key={category.name}
-                      className="flex-1 border-b-2 border-transparent px-1 py-4 text-base font-medium whitespace-nowrap text-gray-900 data-selected:border-indigo-600 data-selected:text-indigo-600"
-                    >
-                      {category.name}
-                    </Tab>
-                  ))}
-                </TabList>
-              </div>
-              <TabPanels as={Fragment}>
-                {navigation.categories.map((category) => (
-                  <TabPanel
-                    key={category.name}
-                    className="space-y-10 px-4 pt-10 pb-8"
-                  >
-                    <div className="grid grid-cols-2 gap-x-4">
-                      {category.featured.map((item) => (
-                        <div key={item.name} className="group relative text-sm">
-                          <img
-                            alt={item.imageAlt}
-                            src={item.imageSrc}
-                            className="aspect-square w-full rounded-lg bg-gray-100 object-cover group-hover:opacity-75"
-                          />
-                          <a
-                            href={item.href}
-                            className="mt-6 block font-medium text-gray-900"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="absolute inset-0 z-10"
-                            />
-                            {item.name}
-                          </a>
-                          <p aria-hidden="true" className="mt-1">
-                            Shop now
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    {category.sections.map((section) => (
-                      <div key={section.name}>
-                        <p
-                          id={`${category.id}-${section.id}-heading-mobile`}
-                          className="font-medium text-gray-900"
-                        >
-                          {section.name}
-                        </p>
-                        <ul
-                          role="list"
-                          aria-labelledby={`${category.id}-${section.id}-heading-mobile`}
-                          className="mt-6 flex flex-col space-y-6"
-                        >
-                          {section.items.map((item) => (
-                            <li key={item.name} className="flow-root">
-                              <a
-                                href={item.href}
-                                className="-m-2 block p-2 text-gray-500"
-                              >
-                                {item.name}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </TabPanel>
-                ))}
-              </TabPanels>
-            </TabGroup>
-
-            {/*<div className="space-y-6 border-t border-gray-200 px-4 py-6">*/}
-            {/*    <div className="flow-root">*/}
-            {/*        <a href="#" className="-m-2 block p-2 font-medium text-gray-900">*/}
-            {/*            Sign in*/}
-            {/*        </a>*/}
-            {/*    </div>*/}
-            {/*    <div className="flow-root">*/}
-            {/*        <a href="#" className="-m-2 block p-2 font-medium text-gray-900">*/}
-            {/*            Create account*/}
-            {/*        </a>*/}
-            {/*    </div>*/}
-            {/*</div>*/}
-
-            <div className="space-y-2 border-t border-gray-200 px-4 py-6">
-              {isAuthenticated ? (
-                <>
-                  {canSell && (
-                    <>
-                      <Link
-                        href="/inventory"
-                        className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                      >
-                        Mi inventario
-                      </Link>
-                      <Link
-                        href="/sell"
-                        className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                      >
-                        Publicar producto
-                      </Link>
-                      <Link
-                        href="/sellers/create"
-                        className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                      >
-                        Mi perfil de vendedor
-                      </Link>
-                    </>
-                  )}
-                  {canSell && (
-                    <Link
-                      href="/orders/sales"
-                      className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                    >
-                      Pedidos recibidos
-                    </Link>
-                  )}
-                  <Link
-                    href="/orders"
-                    className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                  >
-                    Mis pedidos
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                  >
-                    Profile
-                  </Link>
-                  {isAdmin && (
-                    <Link
-                      href="/admin/users"
-                      className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                    >
-                      Users
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700"
-                  >
-                    Logout
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="block rounded-md bg-indigo-600 px-3 py-2 text-center text-sm font-medium text-white"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="block rounded-md border border-gray-300 px-3 py-2 text-center text-sm font-medium text-gray-700"
-                  >
-                    Register
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <div className="border-t border-gray-200 px-4 py-6">
-              <a href="#" className="-m-2 flex items-center p-2">
-                <img
-                  alt=""
-                  src="https://tailwindcss.com/plus-assets/img/flags/flag-canada.svg"
-                  className="block h-auto w-5 shrink-0"
-                />
-                <span className="ml-3 block text-base font-medium text-gray-900">
-                  CAD
-                </span>
-                <span className="sr-only">, change currency</span>
-              </a>
-            </div>
-          </DialogPanel>
-        </div>
-      </Dialog>
-
-      <header className="relative bg-white">
-        <p className="flex h-10 items-center justify-center bg-indigo-600 px-4 text-sm font-medium text-white sm:px-6 lg:px-8">
-          Get free delivery on orders over $100
-        </p>
-
-        <nav
-          aria-label="Top"
-          className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+    <div
+      style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}
+    >
+      <header
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 40,
+          background: "var(--surface)",
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        <TopBanner />
+        <div
+          className="agro-wrap"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            padding: "12px 0",
+          }}
         >
-          <div className="border-b border-gray-200">
-            <div className="flex h-16 items-center">
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="relative rounded-md bg-white p-2 text-gray-400 lg:hidden"
-              >
-                <span className="absolute -inset-0.5" />
-                <span className="sr-only">Open menu</span>
-                <Bars3Icon aria-hidden="true" className="size-6" />
-              </button>
+          <button
+            type="button"
+            className="agro-only-mobile agro-iconbtn"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Menú"
+          >
+            <Icon name="menu" size={22} />
+          </button>
+          <Logo />
 
-              {/* Logo */}
-              <div className="ml-4 flex lg:ml-0">
-                <Link href="/store">
-                  <span className="sr-only">AgroMarket</span>
-                  <img
-                    alt="AgroMarket"
-                    src="https://tailwindcss.com/plus-assets/img/logos/mark.svg?color=emerald&shade=600"
-                    className="h-8 w-auto"
-                  />
-                </Link>
-              </div>
+          {/* search */}
+          <form
+            onSubmit={submitSearch}
+            className="agro-search-wrap"
+            style={{ flex: 1, maxWidth: 520, position: "relative" }}
+          >
+            <Icon
+              name="search"
+              size={18}
+              style={{
+                position: "absolute",
+                left: 13,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "var(--faint)",
+              }}
+            />
+            <input
+              name="q"
+              placeholder="Buscar productos, productores…"
+              style={{
+                width: "100%",
+                padding: "11px 14px 11px 40px",
+                borderRadius: 12,
+                border: "1px solid var(--border)",
+                background: "var(--surface-2)",
+                fontFamily: "inherit",
+                fontSize: 14,
+                color: "var(--ink)",
+                outline: "none",
+              }}
+            />
+          </form>
 
-              {/* Flyout menus */}
-              <PopoverGroup className="hidden lg:ml-8 lg:block lg:self-stretch">
-                <div className="flex h-full space-x-8">
-                  {navigation.categories.map((category) => (
-                    <Popover key={category.name} className="flex">
-                      <div className="relative flex">
-                        <PopoverButton className="group relative flex items-center justify-center text-sm font-medium text-gray-700 transition-colors duration-200 ease-out hover:text-gray-800 data-open:text-indigo-600">
-                          {category.name}
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 -bottom-px z-30 h-0.5 transition duration-200 ease-out group-data-open:bg-indigo-600"
-                          />
-                        </PopoverButton>
-                      </div>
-                      <PopoverPanel
-                        transition
-                        className="absolute inset-x-0 top-full z-20 w-full bg-white text-sm text-gray-500 transition data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-in"
-                      >
-                        {/* Presentational element used to render the bottom shadow, if we put the shadow on the actual panel it pokes out the top, so we use this shorter element to hide the top of the shadow */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 top-1/2 bg-white shadow-sm"
-                        />
-                        <div className="relative bg-white">
-                          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                            <div className="grid grid-cols-2 gap-x-8 gap-y-10 py-16">
-                              <div className="col-start-2 grid grid-cols-2 gap-x-8">
-                                {category.featured.map((item) => (
-                                  <div
-                                    key={item.name}
-                                    className="group relative text-base sm:text-sm"
-                                  >
-                                    <img
-                                      alt={item.imageAlt}
-                                      src={item.imageSrc}
-                                      className="aspect-square w-full rounded-lg bg-gray-100 object-cover group-hover:opacity-75"
-                                    />
-                                    <a
-                                      href={item.href}
-                                      className="mt-6 block font-medium text-gray-900"
-                                    >
-                                      <span
-                                        aria-hidden="true"
-                                        className="absolute inset-0 z-10"
-                                      />
-                                      {item.name}
-                                    </a>
-                                    <p aria-hidden="true" className="mt-1">
-                                      Shop now
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="row-start-1 grid grid-cols-3 gap-x-8 gap-y-10 text-sm">
-                                {category.sections.map((section) => (
-                                  <div key={section.name}>
-                                    <p
-                                      id={`${section.name}-heading`}
-                                      className="font-medium text-gray-900"
-                                    >
-                                      {section.name}
-                                    </p>
-                                    <ul
-                                      role="list"
-                                      aria-labelledby={`${section.name}-heading`}
-                                      className="mt-6 space-y-6 sm:mt-4 sm:space-y-4"
-                                    >
-                                      {section.items.map((item) => (
-                                        <li key={item.name} className="flex">
-                                          <a
-                                            href={item.href}
-                                            className="hover:text-gray-800"
-                                          >
-                                            {item.name}
-                                          </a>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </PopoverPanel>
-                    </Popover>
-                  ))}
-                  <Popover className="flex">
-                    <div className="relative flex">
-                      <PopoverButton className="group relative flex items-center justify-center text-sm font-medium text-gray-700 transition-colors duration-200 ease-out hover:text-gray-800 data-open:text-indigo-600">
-                        Sellers
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 -bottom-px z-30 h-0.5 transition duration-200 ease-out group-data-open:bg-indigo-600"
-                        />
-                      </PopoverButton>
-                    </div>
-                    <PopoverPanel
-                      transition
-                      className="absolute inset-x-0 top-full z-20 w-full bg-white text-sm text-gray-500 transition data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-in"
-                    >
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 top-1/2 bg-white shadow-sm"
-                      />
-                      <div className="relative bg-white">
-                        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                          <div className="grid grid-cols-1 gap-y-10 py-16">
-                            <ul>
-                              {sellers.length === 0 && (
-                                <li className="text-gray-500">
-                                  No sellers yet
-                                </li>
-                              )}
-                              {sellers.map((seller) => (
-                                <li key={seller.id}>
-                                  <Link
-                                    href={`/sellers/${seller.id}`}
-                                    className="font-medium text-gray-900 hover:text-gray-700"
-                                  >
-                                    {seller.name}
-                                  </Link>
-                                </li>
-                              ))}
-                              {canSell && (
-                                <li className="mt-4 border-t border-gray-100 pt-4">
-                                  <Link
-                                    href="/sellers/create"
-                                    className="font-medium text-indigo-600 hover:text-indigo-500"
-                                  >
-                                    Mi perfil de vendedor
-                                  </Link>
-                                </li>
-                              )}
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
-                    </PopoverPanel>
-                  </Popover>
-                </div>
-              </PopoverGroup>
-              <div className="ml-auto flex items-center">
-                {/*<div className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-end lg:space-x-6">*/}
-                {/*    <a href="#" className="text-sm font-medium text-gray-700 hover:text-gray-800">*/}
-                {/*        Sign in*/}
-                {/*    </a>*/}
-                {/*    <span aria-hidden="true" className="h-6 w-px bg-gray-200"/>*/}
-                {/*    <a href="#" className="text-sm font-medium text-gray-700 hover:text-gray-800">*/}
-                {/*        Create account*/}
-                {/*    </a>*/}
-                {/*</div>*/}
+          <div style={{ flex: 1 }} className="agro-only-desktop" />
 
-                {/* Search */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const input = e.currentTarget.elements.namedItem(
-                      "q",
-                    ) as HTMLInputElement;
-                    router.push(`/store?q=${encodeURIComponent(input.value)}`);
+          <nav
+            style={{ display: "flex", alignItems: "center", gap: 4 }}
+            className="agro-only-desktop"
+          >
+            <Link href="/store" className="agro-navlink">
+              <Icon name="store" size={17} />
+              Tienda
+            </Link>
+
+            {!isAuthLoading && isAuthenticated ? (
+              <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="agro-navlink"
+                  onClick={() => setAccountOpen((o) => !o)}
+                  style={{
+                    border: "1px solid var(--border)",
+                    borderRadius: 10,
                   }}
-                  className="hidden lg:flex lg:ml-6 items-center gap-2"
                 >
-                  <div className="flex items-center rounded-md bg-white pl-3 outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-indigo-600">
-                    <input
-                      name="q"
-                      placeholder="Search products"
-                      className="block min-w-0 grow bg-white py-1.5 pr-3 pl-1 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm/6"
+                  <Icon name="user" size={17} />
+                  Mi cuenta
+                  <Icon name="chevD" size={14} />
+                </button>
+                {accountOpen && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Cerrar"
+                      onClick={() => setAccountOpen(false)}
+                      style={{
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: 1,
+                        background: "transparent",
+                        border: "none",
+                      }}
                     />
-                  </div>
-                  <button
-                    type="submit"
-                    className="p-2 text-indigo-600 hover:text-indigo-500"
-                    aria-label="Search"
-                  >
-                    <MagnifyingGlassIcon
-                      aria-hidden="true"
-                      className="size-5"
-                    />
-                  </button>
-                </form>
-
-                {/* Cart & Sell */}
-                <div className="ml-4 flex items-center gap-4 lg:ml-6">
-                  {!isAuthLoading && isAuthenticated ? (
-                    <>
-                      {canSell && (
-                        <>
-                          <Link
-                            href="/inventory"
-                            className="text-sm font-medium text-gray-700 hover:text-indigo-500"
-                          >
-                            Inventory
-                          </Link>
-                          <Link
-                            href="/sell"
-                            className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
-                          >
-                            Add Product
-                          </Link>
-                        </>
-                      )}
-                      {isAdmin && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        right: 0,
+                        top: "calc(100% + 8px)",
+                        zIndex: 2,
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 13,
+                        boxShadow: "0 16px 44px oklch(0% 0 0 / .14)",
+                        padding: 7,
+                        minWidth: 230,
+                      }}
+                    >
+                      {accountLinks.map((l) => (
                         <Link
-                          href="/admin/users"
-                          className="text-sm font-medium text-gray-700 hover:text-indigo-500"
+                          key={l.href}
+                          href={l.href}
+                          className="agro-menu-item"
+                          onClick={() => setAccountOpen(false)}
                         >
-                          Users
+                          <span
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 8,
+                              background: "var(--primary-soft)",
+                              color: "var(--primary)",
+                              display: "grid",
+                              placeItems: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Icon name={l.icon} size={16} />
+                          </span>
+                          {l.label}
                         </Link>
-                      )}
-                      {canSell && (
-                        <Link
-                          href="/orders/sales"
-                          className="text-sm font-medium text-gray-700 hover:text-indigo-500"
-                        >
-                          Sales
-                        </Link>
-                      )}
-                      <Link
-                        href="/orders"
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-500"
-                      >
-                        Orders
-                      </Link>
-                      <Link
-                        href="/profile"
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-500"
-                      >
-                        Profile
-                      </Link>
+                      ))}
                       <button
                         type="button"
+                        className="agro-menu-item"
                         onClick={handleLogout}
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-500"
+                        style={{ color: "var(--danger)" }}
                       >
-                        Logout
+                        <span
+                          style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 8,
+                            background: "oklch(95% 0.05 28)",
+                            color: "var(--danger)",
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Icon name="logout" size={16} />
+                        </span>
+                        Cerrar sesión
                       </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        href="/login"
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
-                      >
-                        Login
-                      </Link>
-                      <Link
-                        href="/register"
-                        className="text-sm font-medium text-gray-700 hover:text-indigo-500"
-                      >
-                        Register
-                      </Link>
-                    </>
-                  )}
-                  <Link
-                    href="/cart"
-                    className="group -m-2 flex items-center p-2"
-                  >
-                    <ShoppingBagIcon
-                      aria-hidden="true"
-                      className="size-6 shrink-0 text-indigo-600 group-hover:text-indigo-500"
-                    />
-                    <span className="ml-2 text-sm font-medium text-gray-700 group-hover:text-gray-800">
-                      {cartCount}
-                    </span>
-                    <span className="sr-only">items in cart, view bag</span>
-                  </Link>
-                </div>
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          </div>
-        </nav>
-      </header>
-      <div className="bg-white">
-        <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 lg:max-w-7xl lg:px-8">
-          {children}
+            ) : (
+              <>
+                <Link href="/login" className="agro-navlink">
+                  Ingresar
+                </Link>
+                <Link
+                  href="/register"
+                  className="agro-btn agro-btn-primary agro-btn-sm"
+                  style={{ textDecoration: "none" }}
+                >
+                  Crear cuenta
+                </Link>
+              </>
+            )}
+          </nav>
+
+          <Link
+            href="/cart"
+            className="agro-iconbtn"
+            style={{ position: "relative" }}
+            aria-label="Carrito"
+          >
+            <Icon name="cart" size={22} />
+            {cartCount > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: -3,
+                  right: -3,
+                  minWidth: 18,
+                  height: 18,
+                  padding: "0 4px",
+                  borderRadius: 999,
+                  background: "var(--primary)",
+                  color: "var(--primary-ink)",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                {cartCount}
+              </span>
+            )}
+          </Link>
         </div>
-      </div>
+      </header>
+
+      {/* mobile drawer */}
+      {menuOpen && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 60 }}>
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMenuOpen(false)}
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "oklch(0% 0 0 / .4)",
+              border: "none",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 280,
+              background: "var(--surface)",
+              padding: 18,
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              overflowY: "auto",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 10,
+              }}
+            >
+              <Logo />
+              <button
+                type="button"
+                className="agro-iconbtn"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon name="x" size={20} />
+              </button>
+            </div>
+            <Link
+              href="/store"
+              className="agro-menu-item"
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon name="store" size={18} />
+              Tienda
+            </Link>
+            {isAuthenticated ? (
+              <>
+                {accountLinks.map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className="agro-menu-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Icon name={l.icon} size={18} />
+                    {l.label}
+                  </Link>
+                ))}
+                <button
+                  type="button"
+                  className="agro-menu-item"
+                  onClick={handleLogout}
+                  style={{ color: "var(--danger)" }}
+                >
+                  <Icon name="logout" size={18} />
+                  Cerrar sesión
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="agro-menu-item"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Icon name="user" size={18} />
+                  Ingresar
+                </Link>
+                <Link
+                  href="/register"
+                  className="agro-menu-item"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Icon name="plus" size={18} />
+                  Crear cuenta
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      <main style={{ flex: 1 }}>{children}</main>
+
+      <Footer />
     </div>
+  );
+}
+
+function Footer() {
+  const cols: [string, [string, string][]][] = [
+    [
+      "Comprar",
+      [
+        ["Todos los productos", "/store"],
+        ["Tu carrito", "/cart"],
+        ["Tus pedidos", "/orders"],
+      ],
+    ],
+    [
+      "Vender",
+      [
+        ["Mi inventario", "/inventory"],
+        ["Publicar producto", "/sell"],
+        ["Perfil de vendedor", "/sellers/create"],
+      ],
+    ],
+    [
+      "AgroMarket",
+      [
+        ["Iniciar sesión", "/login"],
+        ["Crear cuenta", "/register"],
+        ["Mi perfil", "/profile"],
+      ],
+    ],
+  ];
+  return (
+    <footer
+      style={{
+        background: "var(--surface)",
+        borderTop: "1px solid var(--border)",
+        marginTop: 40,
+      }}
+    >
+      <div
+        className="agro-wrap"
+        style={{
+          padding: "40px 0 28px",
+          display: "grid",
+          gridTemplateColumns: "1.4fr 1fr 1fr 1fr",
+          gap: 28,
+        }}
+      >
+        <div>
+          <Logo />
+          <p
+            style={{
+              fontSize: 13.5,
+              color: "var(--muted)",
+              margin: "14px 0 0",
+              maxWidth: 240,
+              lineHeight: 1.6,
+            }}
+          >
+            El mercado que conecta a productores bolivianos con tu mesa. Fresco,
+            justo y local.
+          </p>
+        </div>
+        {cols.map(([title, links]) => (
+          <div key={title}>
+            <h4
+              style={{
+                fontSize: 13,
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: ".06em",
+                color: "var(--faint)",
+                margin: "0 0 14px",
+              }}
+            >
+              {title}
+            </h4>
+            <ul
+              style={{
+                listStyle: "none",
+                padding: 0,
+                margin: 0,
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+            >
+              {links.map(([label, href]) => (
+                <li key={label}>
+                  <Link href={href} className="agro-footlink">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div
+        className="agro-wrap"
+        style={{
+          padding: "16px 0",
+          borderTop: "1px solid var(--border)",
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 10,
+          fontSize: 12.5,
+          color: "var(--faint)",
+        }}
+      >
+        <span>© 2026 AgroMarket · Bolivia</span>
+        <span>Precios en bolivianos (Bs) · Cosecha del día</span>
+      </div>
+    </footer>
   );
 }

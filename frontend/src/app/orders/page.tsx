@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import OrderDateFilter from "@/components/orders/OrderDateFilter";
+import { Badge, Button, Icon, PageTitle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
 import {
   getMyOrders,
   type OrderResponse,
+  orderStatusColors,
   orderStatusLabel,
-  orderStatusStyle,
 } from "@/lib/services/orders-http";
 
 export default function OrdersPage() {
@@ -44,80 +45,152 @@ export default function OrdersPage() {
   }, [from, to]);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold text-gray-900">Mis pedidos</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        Historial de tus compras y el estado de cada pedido.
-      </p>
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div style={{ maxWidth: 780, margin: "0 auto" }}>
+        <PageTitle>Mis pedidos</PageTitle>
+        <p style={{ margin: "6px 0 0", color: "var(--muted)", fontSize: 14 }}>
+          Historial de tus compras y el estado de cada pedido.
+        </p>
 
-      <OrderDateFilter
-        from={from}
-        to={to}
-        onFromChange={setFrom}
-        onToChange={setTo}
-      />
+        <OrderDateFilter
+          from={from}
+          to={to}
+          onFromChange={setFrom}
+          onToChange={setTo}
+        />
 
-      {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
-
-      {orders === null && !error ? (
-        <p className="mt-8 text-sm text-gray-500">Cargando…</p>
-      ) : null}
-
-      {orders && orders.length === 0 ? (
-        hasDateFilter ? (
-          <p className="mt-8 text-gray-600">
-            No hay pedidos en el rango de fechas seleccionado.
+        {error ? (
+          <p style={{ marginTop: 16, fontSize: 14, color: "var(--danger)" }}>
+            {error}
           </p>
-        ) : (
-          <div className="mt-8 rounded-lg border border-dashed border-gray-300 p-8 text-center">
-            <p className="text-gray-600">Todavía no tienes pedidos.</p>
-            <Link
-              href="/store"
-              className="mt-4 inline-block rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              Explorar la tienda
-            </Link>
-          </div>
-        )
-      ) : null}
+        ) : null}
 
-      <ul className="mt-6 space-y-4">
-        {orders?.map((order) => (
-          <li key={order.id}>
-            <Link
-              href={`/orders/${order.id}`}
-              className="block rounded-lg border border-gray-200 p-5 transition hover:border-indigo-400 hover:shadow-sm"
+        {orders === null && !error ? (
+          <p style={{ marginTop: 32, fontSize: 14, color: "var(--muted)" }}>
+            Cargando…
+          </p>
+        ) : null}
+
+        {orders && orders.length === 0 ? (
+          hasDateFilter ? (
+            <p style={{ marginTop: 32, color: "var(--muted)" }}>
+              No hay pedidos en el rango de fechas seleccionado.
+            </p>
+          ) : (
+            <div
+              className="agro-panel"
+              style={{ marginTop: 32, textAlign: "center", padding: 36 }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium text-gray-900">
-                    Pedido {order.orderNumber}
-                  </p>
-                  <p className="mt-0.5 text-sm text-gray-500">
-                    {order.createDateTime
-                      ? new Date(order.createDateTime).toLocaleDateString()
-                      : null}{" "}
-                    · {order.itemCount}{" "}
-                    {order.itemCount === 1 ? "artículo" : "artículos"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${orderStatusStyle(
-                      order.status,
-                    )}`}
+              <p style={{ margin: 0, color: "var(--muted)" }}>
+                Todavía no tienes pedidos.
+              </p>
+              <Link
+                href="/store"
+                style={{ display: "inline-block", marginTop: 16 }}
+              >
+                <Button variant="primary" icon="store">
+                  Explorar la tienda
+                </Button>
+              </Link>
+            </div>
+          )
+        ) : null}
+
+        <ul
+          style={{
+            listStyle: "none",
+            margin: "24px 0 0",
+            padding: 0,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
+          {orders?.map((order) => {
+            const colors = orderStatusColors(order.status);
+            return (
+              <li key={order.id}>
+                <Link
+                  href={`/orders/${order.id}`}
+                  className="agro-card"
+                  style={{
+                    display: "block",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--card-radius)",
+                    background: "var(--surface)",
+                    padding: 20,
+                    textDecoration: "none",
+                    color: "inherit",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
                   >
-                    {orderStatusLabel(order.status)}
-                  </span>
-                  <span className="font-medium text-gray-900">
-                    {formatCurrency(order.total, order.currency)}
-                  </span>
-                </div>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                    <div>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontWeight: 650,
+                          color: "var(--ink)",
+                        }}
+                      >
+                        Pedido {order.orderNumber}
+                      </p>
+                      <p
+                        style={{
+                          margin: "3px 0 0",
+                          fontSize: 13,
+                          color: "var(--muted)",
+                        }}
+                      >
+                        {order.createDateTime
+                          ? new Date(order.createDateTime).toLocaleDateString()
+                          : null}{" "}
+                        · {order.itemCount}{" "}
+                        {order.itemCount === 1 ? "artículo" : "artículos"}
+                      </p>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 14,
+                      }}
+                    >
+                      <Badge
+                        color={colors.color}
+                        background={colors.background}
+                      >
+                        {orderStatusLabel(order.status)}
+                      </Badge>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                          color: "var(--ink)",
+                        }}
+                      >
+                        {formatCurrency(order.total, order.currency)}
+                      </span>
+                      <Icon
+                        name="chevR"
+                        size={16}
+                        style={{ color: "var(--faint)" }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

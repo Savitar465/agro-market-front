@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { Button, Icon, PageTitle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
 import {
   getPaymentStatus,
@@ -39,7 +40,7 @@ function Confirmation() {
 
   useEffect(() => {
     if (!paymentId) {
-      setError("Missing payment reference.");
+      setError("Falta la referencia de pago.");
       return;
     }
 
@@ -60,7 +61,7 @@ function Confirmation() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Payment not found");
+          setError(err instanceof Error ? err.message : "Pago no encontrado");
           clearInterval(timer);
         }
       }
@@ -77,103 +78,164 @@ function Confirmation() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-md text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Order</h1>
-        <p className="mt-2 text-red-600">{error}</p>
-        <Link href="/store" className="mt-4 inline-block text-indigo-600">
-          Continue shopping
-        </Link>
+      <div className="agro-wrap" style={{ padding: "60px 0" }}>
+        <div style={{ maxWidth: 440, margin: "0 auto", textAlign: "center" }}>
+          <PageTitle style={{ fontSize: 26 }}>Pedido</PageTitle>
+          <p style={{ marginTop: 8, color: "var(--danger)", fontSize: 15 }}>
+            {error}
+          </p>
+          <Link
+            href="/store"
+            className="agro-textlink"
+            style={{ justifyContent: "center", marginTop: 14 }}
+          >
+            <Icon name="arrowL" size={14} />
+            Seguir comprando
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (!payment || payment.status !== "PAID") {
     return (
-      <div className="mx-auto max-w-md text-center">
-        <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-indigo-600" />
-        <p className="text-gray-600">Confirming your payment…</p>
+      <div className="agro-wrap" style={{ padding: "60px 0" }}>
+        <div style={{ maxWidth: 440, margin: "0 auto", textAlign: "center" }}>
+          <div
+            className="animate-spin"
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 999,
+              border: "3px solid var(--border)",
+              borderTopColor: "var(--primary)",
+              margin: "0 auto 16px",
+            }}
+          />
+          <p style={{ color: "var(--muted)", fontSize: 15 }}>
+            Confirmando tu pago…
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-lg text-center">
-      <svg
-        className="mx-auto h-16 w-16 text-emerald-500"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        aria-hidden="true"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-        />
-      </svg>
-      <h1 className="mt-4 text-2xl font-bold tracking-tight text-gray-900">
-        Order confirmed!
-      </h1>
-      <p className="mt-2 text-gray-600">
-        Thank you for your purchase. A confirmation has been recorded.
-      </p>
-
-      <dl className="mt-8 space-y-3 rounded-lg border border-gray-200 p-6 text-left text-sm">
-        <div className="flex justify-between">
-          <dt className="text-gray-500">Order reference</dt>
-          <dd className="font-medium text-gray-900">{payment.paymentId}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-gray-500">Amount paid</dt>
-          <dd className="font-medium text-gray-900">
-            {formatCurrency(payment.amount, payment.currency)}
-          </dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-gray-500">Payment method</dt>
-          <dd className="font-medium text-gray-900">
-            {payment.method === "qr" ? "QR" : "Card"}
-          </dd>
-        </div>
-        {payment.paidAt && (
-          <div className="flex justify-between">
-            <dt className="text-gray-500">Paid at</dt>
-            <dd className="font-medium text-gray-900">
-              {new Date(payment.paidAt).toLocaleString()}
-            </dd>
-          </div>
-        )}
-        {shipping && (shipping.address || shipping.firstName) && (
-          <div className="border-t border-gray-100 pt-3">
-            <dt className="text-gray-500">Shipping to</dt>
-            <dd className="mt-1 font-medium text-gray-900">
-              {[shipping.firstName, shipping.lastName]
-                .filter(Boolean)
-                .join(" ")}
-              {shipping.address ? `, ${shipping.address}` : ""}
-              {shipping.city ? `, ${shipping.city}` : ""}
-              {shipping.postalCode ? ` ${shipping.postalCode}` : ""}
-            </dd>
-          </div>
-        )}
-      </dl>
-
-      <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-        {payment.orderId && (
-          <Link
-            href={`/orders/${payment.orderId}`}
-            className="inline-block rounded-md bg-indigo-600 px-6 py-3 text-base font-medium text-white hover:bg-indigo-700"
-          >
-            View order
-          </Link>
-        )}
-        <Link
-          href="/store"
-          className="inline-block rounded-md border border-gray-300 px-6 py-3 text-base font-medium text-gray-700 hover:bg-gray-50"
+    <div className="agro-wrap" style={{ padding: "40px 0 60px" }}>
+      <div style={{ maxWidth: 520, margin: "0 auto", textAlign: "center" }}>
+        <span
+          style={{
+            width: 76,
+            height: 76,
+            borderRadius: 999,
+            background: "var(--primary-soft)",
+            color: "var(--primary)",
+            display: "grid",
+            placeItems: "center",
+            margin: "0 auto",
+          }}
         >
-          Continue shopping
-        </Link>
+          <Icon name="check" size={40} stroke={2.4} />
+        </span>
+        <PageTitle style={{ margin: "20px 0 8px" }}>
+          ¡Pedido confirmado!
+        </PageTitle>
+        <p
+          style={{
+            color: "var(--muted)",
+            fontSize: 15,
+            lineHeight: 1.6,
+            margin: 0,
+          }}
+        >
+          Gracias por tu compra. Hemos registrado la confirmación.
+        </p>
+
+        <div
+          className="agro-panel"
+          style={{
+            marginTop: 28,
+            textAlign: "left",
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+            fontSize: 14,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "var(--muted)" }}>Referencia del pedido</span>
+            <span style={{ fontWeight: 600, color: "var(--ink)" }}>
+              {payment.paymentId}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "var(--muted)" }}>Monto pagado</span>
+            <span style={{ fontWeight: 600, color: "var(--ink)" }}>
+              {formatCurrency(payment.amount, payment.currency)}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ color: "var(--muted)" }}>Método de pago</span>
+            <span style={{ fontWeight: 600, color: "var(--ink)" }}>
+              {payment.method === "qr" ? "QR" : "Tarjeta"}
+            </span>
+          </div>
+          {payment.paidAt && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "var(--muted)" }}>Pagado el</span>
+              <span style={{ fontWeight: 600, color: "var(--ink)" }}>
+                {new Date(payment.paidAt).toLocaleString()}
+              </span>
+            </div>
+          )}
+          {shipping && (shipping.address || shipping.firstName) && (
+            <div
+              style={{
+                borderTop: "1px solid var(--border)",
+                paddingTop: 12,
+              }}
+            >
+              <span style={{ color: "var(--muted)" }}>Envío a</span>
+              <p
+                style={{
+                  margin: "4px 0 0",
+                  fontWeight: 600,
+                  color: "var(--ink)",
+                }}
+              >
+                {[shipping.firstName, shipping.lastName]
+                  .filter(Boolean)
+                  .join(" ")}
+                {shipping.address ? `, ${shipping.address}` : ""}
+                {shipping.city ? `, ${shipping.city}` : ""}
+                {shipping.postalCode ? ` ${shipping.postalCode}` : ""}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div
+          style={{
+            marginTop: 28,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          {payment.orderId && (
+            <Link href={`/orders/${payment.orderId}`}>
+              <Button variant="outline" size="lg" icon="clipboard">
+                Ver pedido
+              </Button>
+            </Link>
+          )}
+          <Link href="/store">
+            <Button size="lg" iconRight="arrowR">
+              Seguir comprando
+            </Button>
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -182,7 +244,18 @@ function Confirmation() {
 export default function Page() {
   return (
     <Suspense
-      fallback={<div className="text-center text-gray-500">Loading…</div>}
+      fallback={
+        <div
+          className="agro-wrap"
+          style={{
+            padding: "60px 0",
+            textAlign: "center",
+            color: "var(--muted)",
+          }}
+        >
+          Cargando…
+        </div>
+      }
     >
       <Confirmation />
     </Suspense>

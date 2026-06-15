@@ -1,9 +1,10 @@
 "use client";
 
-import { useAuth } from "@/lib/auth/auth-context";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Button, Icon, PageTitle } from "@/components/ui";
+import { useAuth } from "@/lib/auth/auth-context";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,56 +36,95 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-gray-200 p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-gray-900">Login</h1>
-      <p className="mt-2 text-sm text-gray-600">Use your backend credentials to continue.</p>
-
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="username" className="block text-sm font-medium text-gray-700">
-            Username
-          </label>
-          <input
-            id="username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div
+        className="agro-panel"
+        style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 18,
+          }}
         >
-          {isSubmitting ? "Signing in..." : "Sign in"}
-        </button>
-      </form>
+          <span
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              background: "var(--primary)",
+              color: "var(--primary-ink)",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <Icon name="sprout" size={26} />
+          </span>
+          <PageTitle style={{ fontSize: 26 }}>Ingresar</PageTitle>
+          <p style={{ margin: 0, fontSize: 14, color: "var(--muted)" }}>
+            Usa tus credenciales para continuar.
+          </p>
+        </div>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-indigo-600 hover:text-indigo-500">
-          Create one
-        </Link>
-      </p>
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
+        >
+          <div>
+            <label htmlFor="username" className="agro-label">
+              Usuario
+            </label>
+            <input
+              id="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="agro-label">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          {error ? (
+            <p style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>
+              {error}
+            </p>
+          ) : null}
+
+          <Button type="submit" disabled={isSubmitting} full>
+            {isSubmitting ? "Ingresando…" : "Ingresar"}
+          </Button>
+        </form>
+
+        <p
+          style={{
+            marginTop: 18,
+            textAlign: "center",
+            fontSize: 14,
+            color: "var(--muted)",
+          }}
+        >
+          ¿No tienes una cuenta?{" "}
+          <Link href="/register" className="agro-textlink">
+            Crear cuenta
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
-

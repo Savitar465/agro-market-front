@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Badge, Icon, PageTitle } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { rolesLabel } from "@/lib/roles";
 import { getCurrentUser, type ManagedUser } from "@/lib/services/users-http";
@@ -69,17 +70,61 @@ const ADMIN_LINKS: QuickLink[] = [
 
 function LinkCards({ title, links }: { title: string; links: QuickLink[] }) {
   return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section style={{ marginTop: 32 }}>
+      <h2
+        style={{
+          fontFamily: "var(--display)",
+          fontSize: 18,
+          fontWeight: 700,
+          margin: "0 0 16px",
+          letterSpacing: "-.01em",
+        }}
+      >
+        {title}
+      </h2>
+      <div
+        style={{
+          display: "grid",
+          gap: 16,
+          gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+        }}
+      >
         {links.map((link) => (
           <Link
             key={link.href}
             href={link.href}
-            className="rounded-lg border border-gray-200 p-4 transition hover:border-indigo-400 hover:shadow-sm"
+            className="agro-card"
+            style={{
+              display: "block",
+              padding: 18,
+              border: "1px solid var(--border)",
+              borderRadius: "var(--card-radius)",
+              background: "var(--surface)",
+              textDecoration: "none",
+            }}
           >
-            <p className="font-medium text-indigo-600">{link.label}</p>
-            <p className="mt-1 text-sm text-gray-600">{link.description}</p>
+            <p
+              className="agro-textlink"
+              style={{
+                margin: 0,
+                fontWeight: 650,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              {link.label}
+              <Icon name="chevR" size={14} />
+            </p>
+            <p
+              style={{
+                margin: "6px 0 0",
+                fontSize: 14,
+                color: "var(--muted)",
+              }}
+            >
+              {link.description}
+            </p>
           </Link>
         ))}
       </div>
@@ -124,51 +169,68 @@ export default function ProfilePage() {
       : "Perfil de consumidor";
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold text-gray-900">{heading}</h1>
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <PageTitle>{heading}</PageTitle>
 
-      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+      {error ? (
+        <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--danger)" }}>
+          {error}
+        </p>
+      ) : null}
 
-      <div className="mt-6 rounded-lg border border-gray-200 p-6 shadow-sm">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="agro-panel" style={{ marginTop: 24 }}>
+        <dl
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 18,
+            margin: 0,
+          }}
+        >
           <div>
-            <dt className="text-sm font-medium text-gray-500">Nombre</dt>
-            <dd className="mt-1 text-sm text-gray-900">
+            <dt style={{ fontSize: 13, color: "var(--muted)" }}>Nombre</dt>
+            <dd
+              style={{ margin: "4px 0 0", fontSize: 14, color: "var(--ink)" }}
+            >
               {display?.name ?? "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-sm font-medium text-gray-500">Usuario</dt>
-            <dd className="mt-1 text-sm text-gray-900">
+            <dt style={{ fontSize: 13, color: "var(--muted)" }}>Usuario</dt>
+            <dd
+              style={{ margin: "4px 0 0", fontSize: 14, color: "var(--ink)" }}
+            >
               @{display?.username ?? "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-sm font-medium text-gray-500">Email</dt>
-            <dd className="mt-1 text-sm text-gray-900">
+            <dt style={{ fontSize: 13, color: "var(--muted)" }}>Email</dt>
+            <dd
+              style={{ margin: "4px 0 0", fontSize: 14, color: "var(--ink)" }}
+            >
               {display?.email ?? "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-sm font-medium text-gray-500">
+            <dt style={{ fontSize: 13, color: "var(--muted)" }}>
               Tipo de usuario
             </dt>
-            <dd className="mt-1 text-sm text-gray-900">
+            <dd
+              style={{ margin: "4px 0 0", fontSize: 14, color: "var(--ink)" }}
+            >
               {rolesLabel(display?.roles ?? [])}
             </dd>
           </div>
           {profile ? (
             <div>
-              <dt className="text-sm font-medium text-gray-500">Estado</dt>
-              <dd className="mt-1 text-sm">
+              <dt style={{ fontSize: 13, color: "var(--muted)" }}>Estado</dt>
+              <dd style={{ margin: "6px 0 0" }}>
                 {profile.isActive ? (
-                  <span className="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">
-                    Activo
-                  </span>
+                  <Badge icon="check">Activo</Badge>
                 ) : (
-                  <span className="inline-flex rounded-full bg-red-100 px-2 text-xs font-semibold leading-5 text-red-800">
+                  <Badge color="var(--danger)" background="oklch(95% 0.04 25)">
                     Suspendido
-                  </span>
+                  </Badge>
                 )}
               </dd>
             </div>

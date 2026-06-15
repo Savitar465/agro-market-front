@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import type { IconName } from "@/components/ui";
+import { Badge, Button, Icon, PageTitle } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { rolesLabel } from "@/lib/roles";
 import {
@@ -11,6 +13,50 @@ import {
   reactivateUser,
   suspendUser,
 } from "@/lib/services/users-http";
+
+function StatCard({
+  icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: IconName;
+  label: string;
+  value: number | string;
+  tone: number;
+}) {
+  return (
+    <div className="agro-panel" style={{ padding: 18 }}>
+      <span
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 10,
+          background: `oklch(94% 0.05 ${tone})`,
+          color: `oklch(45% 0.12 ${tone})`,
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        <Icon name={icon} size={20} />
+      </span>
+      <div
+        style={{
+          fontFamily: "var(--display)",
+          fontSize: 26,
+          fontWeight: 700,
+          marginTop: 14,
+          lineHeight: 1,
+        }}
+      >
+        {value}
+      </div>
+      <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 5 }}>
+        {label}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -65,137 +111,205 @@ export default function AdminUsersPage() {
   };
 
   if (loading) {
-    return <div className="px-4 py-8 sm:px-6 lg:px-8">Loading users...</div>;
+    return (
+      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+        <p style={{ color: "var(--muted)" }}>Cargando usuarios…</p>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="px-4 py-8 text-red-600 sm:px-6 lg:px-8">{error}</div>
+      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+        <p style={{ color: "var(--danger)" }}>{error}</p>
+      </div>
     );
   }
 
+  const activeCount = users.filter((u) => u.isActive).length;
+  const sellerCount = users.filter((u) => u.roles.includes("seller")).length;
+  const adminCount = users.filter((u) => u.roles.includes("admin")).length;
+
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8">
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          <h1 className="text-xl font-semibold text-gray-900">
-            Gestión de Usuarios
-          </h1>
-          <p className="mt-2 text-sm text-gray-700">
+    <div
+      className="agro-wrap"
+      style={{
+        padding: "28px 0 60px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 22,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        <div>
+          <PageTitle style={{ fontSize: 26 }}>Gestión de usuarios</PageTitle>
+          <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--muted)" }}>
             Crear, editar, asociar tipo de usuario y suspender o reactivar
             cuentas.
           </p>
         </div>
-        <div className="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
-          <Link
-            href="/admin/users/create"
-            className="inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-          >
-            Crear usuario
-          </Link>
-        </div>
+        <Link href="/admin/users/create">
+          <Button icon="plus">Crear usuario</Button>
+        </Link>
       </div>
 
-      <div className="mt-8 flex flex-col">
-        <div className="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
-          <div className="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
-            <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
-              <table className="min-w-full divide-y divide-gray-300">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">
-                      Usuario
-                    </th>
-                    <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
-                      Tipo
-                    </th>
-                    <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
-                      Estado
-                    </th>
-                    <th className="relative py-3.5 pl-3 pr-4 sm:pr-6">
-                      <span className="sr-only">Acciones</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
-                  {users.map((u) => {
-                    const isSelf = currentUser?.id === u.id;
-                    return (
-                      <tr key={u.id}>
-                        <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6">
-                          <div className="font-medium text-gray-900">
-                            {u.name}
-                          </div>
-                          <div className="text-gray-500">
-                            @{u.username} · {u.email}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                          {rolesLabel(u.roles)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-4 text-sm">
-                          {u.isActive ? (
-                            <span className="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">
-                              Activo
-                            </span>
-                          ) : (
-                            <span className="inline-flex rounded-full bg-red-100 px-2 text-xs font-semibold leading-5 text-red-800">
-                              Suspendido
-                            </span>
-                          )}
-                        </td>
-                        <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
-                          <Link
-                            href={`/admin/users/${u.id}`}
-                            className="mr-4 text-indigo-600 hover:text-indigo-900"
-                          >
-                            Editar
-                          </Link>
-                          <button
-                            type="button"
-                            disabled={busyId === u.id || isSelf}
-                            onClick={() => handleToggleActive(u)}
-                            className="mr-4 text-amber-600 hover:text-amber-900 disabled:cursor-not-allowed disabled:opacity-40"
-                            title={
-                              isSelf
-                                ? "No puedes cambiar tu propio estado"
-                                : undefined
-                            }
-                          >
-                            {u.isActive ? "Suspender" : "Reactivar"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === u.id || isSelf}
-                            onClick={() => handleDelete(u)}
-                            className="text-red-600 hover:text-red-900 disabled:cursor-not-allowed disabled:opacity-40"
-                            title={
-                              isSelf
-                                ? "No puedes eliminar tu propia cuenta"
-                                : undefined
-                            }
-                          >
-                            Eliminar
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {users.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-3 py-8 text-center text-sm text-gray-500"
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4,1fr)",
+          gap: 14,
+        }}
+        className="agro-stat-grid"
+      >
+        <StatCard
+          icon="user"
+          label="Usuarios"
+          value={users.length}
+          tone={250}
+        />
+        <StatCard icon="check" label="Activos" value={activeCount} tone={150} />
+        <StatCard
+          icon="store"
+          label="Productores"
+          value={sellerCount}
+          tone={75}
+        />
+        <StatCard
+          icon="award"
+          label="Administradores"
+          value={adminCount}
+          tone={40}
+        />
+      </div>
+
+      <div className="agro-panel" style={{ padding: 0, overflow: "hidden" }}>
+        <table className="agro-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th style={{ textAlign: "right" }}>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => {
+              const isSelf = currentUser?.id === u.id;
+              return (
+                <tr key={u.id}>
+                  <td>
+                    <div style={{ fontWeight: 600, color: "var(--ink)" }}>
+                      {u.name}
+                    </div>
+                    <div style={{ fontSize: 13, color: "var(--muted)" }}>
+                      @{u.username} · {u.email}
+                    </div>
+                  </td>
+                  <td style={{ color: "var(--muted)" }}>
+                    {rolesLabel(u.roles)}
+                  </td>
+                  <td>
+                    {u.isActive ? (
+                      <Badge icon="check">Activo</Badge>
+                    ) : (
+                      <Badge
+                        color="var(--danger)"
+                        background="oklch(95% 0.04 25)"
                       >
-                        No hay usuarios todavía.
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+                        Suspendido
+                      </Badge>
+                    )}
+                  </td>
+                  <td>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: 14,
+                      }}
+                    >
+                      <Link
+                        href={`/admin/users/${u.id}`}
+                        className="agro-textlink"
+                        style={{ fontSize: 13 }}
+                      >
+                        Editar
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={busyId === u.id || isSelf}
+                        onClick={() => handleToggleActive(u)}
+                        className="agro-textlink"
+                        style={{
+                          fontSize: 13,
+                          color: "var(--accent-ink)",
+                          opacity: busyId === u.id || isSelf ? 0.4 : 1,
+                          cursor:
+                            busyId === u.id || isSelf
+                              ? "not-allowed"
+                              : "pointer",
+                        }}
+                        title={
+                          isSelf
+                            ? "No puedes cambiar tu propio estado"
+                            : undefined
+                        }
+                      >
+                        {u.isActive ? "Suspender" : "Reactivar"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === u.id || isSelf}
+                        onClick={() => handleDelete(u)}
+                        className="agro-textlink"
+                        style={{
+                          fontSize: 13,
+                          color: "var(--danger)",
+                          opacity: busyId === u.id || isSelf ? 0.4 : 1,
+                          cursor:
+                            busyId === u.id || isSelf
+                              ? "not-allowed"
+                              : "pointer",
+                        }}
+                        title={
+                          isSelf
+                            ? "No puedes eliminar tu propia cuenta"
+                            : undefined
+                        }
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {users.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={4}
+                  style={{
+                    textAlign: "center",
+                    padding: "32px 12px",
+                    color: "var(--muted)",
+                    fontSize: 14,
+                  }}
+                >
+                  No hay usuarios todavía.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
       </div>
     </div>
   );

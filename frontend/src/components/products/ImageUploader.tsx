@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { Icon } from "@/components/ui";
 import { uploadProductImage } from "@/lib/services/uploads-http";
 
 type ImageUploaderProps = {
@@ -23,6 +23,7 @@ export default function ImageUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -37,7 +38,9 @@ export default function ImageUploader({
       );
       onChange([...value, ...uploaded.map((u) => u.url)]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to upload image");
+      setError(
+        err instanceof Error ? err.message : "No se pudo subir la imagen",
+      );
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -57,39 +60,83 @@ export default function ImageUploader({
 
   return (
     <div>
-      <div className="flex flex-wrap gap-4">
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
         {value.map((url, index) => (
           <div
             key={url}
-            className="relative h-24 w-24 overflow-hidden rounded-lg border border-gray-200"
+            style={{
+              position: "relative",
+              width: 96,
+              height: 96,
+              overflow: "hidden",
+              borderRadius: 12,
+              border: "1px solid var(--border)",
+            }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={url}
-              alt={`Product image ${index + 1}`}
-              className="h-full w-full object-cover"
+              alt={`Imagen del producto ${index + 1}`}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
             {index === 0 && (
-              <span className="absolute left-1 top-1 rounded bg-indigo-600 px-1 text-[10px] font-medium text-white">
-                Cover
+              <span
+                style={{
+                  position: "absolute",
+                  left: 6,
+                  top: 6,
+                  borderRadius: 6,
+                  background: "var(--primary)",
+                  color: "var(--primary-ink)",
+                  padding: "2px 7px",
+                  fontSize: 10,
+                  fontWeight: 600,
+                }}
+              >
+                Portada
               </span>
             )}
             {index !== 0 && (
               <button
                 type="button"
                 onClick={() => makeCover(index)}
-                className="absolute bottom-1 left-1 rounded bg-white/80 px-1 text-[10px] font-medium text-gray-700 hover:bg-white"
+                style={{
+                  position: "absolute",
+                  left: 6,
+                  bottom: 6,
+                  borderRadius: 6,
+                  border: "none",
+                  background: "oklch(100% 0 0 / .85)",
+                  color: "var(--ink)",
+                  padding: "2px 7px",
+                  fontSize: 10,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
               >
-                Set cover
+                Hacer portada
               </button>
             )}
             <button
               type="button"
               onClick={() => removeAt(index)}
-              className="absolute right-1 top-1 rounded-full bg-white/80 p-0.5 text-gray-600 hover:bg-white hover:text-red-600"
-              aria-label="Remove image"
+              aria-label="Quitar imagen"
+              style={{
+                position: "absolute",
+                right: 6,
+                top: 6,
+                width: 22,
+                height: 22,
+                display: "grid",
+                placeItems: "center",
+                borderRadius: 999,
+                border: "none",
+                background: "oklch(100% 0 0 / .85)",
+                color: "var(--muted)",
+                cursor: "pointer",
+              }}
             >
-              <XMarkIcon className="h-4 w-4" />
+              <Icon name="x" size={14} />
             </button>
           </div>
         ))}
@@ -98,12 +145,37 @@ export default function ImageUploader({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              void handleFiles(e.dataTransfer.files);
+            }}
             disabled={uploading}
-            className="flex h-24 w-24 flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 text-gray-400 hover:border-indigo-400 hover:text-indigo-500 disabled:opacity-50"
+            style={{
+              width: 96,
+              height: 96,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 4,
+              borderRadius: 12,
+              border: `2px dashed ${dragOver ? "var(--primary)" : "var(--border)"}`,
+              background: dragOver ? "var(--primary-soft)" : "transparent",
+              color: dragOver ? "var(--primary)" : "var(--muted)",
+              cursor: uploading ? "default" : "pointer",
+              opacity: uploading ? 0.5 : 1,
+              transition: "border-color .15s, color .15s, background .15s",
+            }}
           >
-            <PhotoIcon className="h-6 w-6" />
-            <span className="mt-1 text-xs">
-              {uploading ? "Uploading…" : "Add image"}
+            <Icon name="box" size={22} />
+            <span style={{ fontSize: 11.5 }}>
+              {uploading ? "Subiendo…" : "Añadir imagen"}
             </span>
           </button>
         )}
@@ -118,9 +190,13 @@ export default function ImageUploader({
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <p className="mt-2 text-xs text-gray-500">
-        Up to {max} images (JPG, PNG, WEBP, GIF). The first image is the cover.
+      {error && (
+        <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--danger)" }}>
+          {error}
+        </p>
+      )}
+      <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--muted)" }}>
+        Hasta {max} imágenes (JPG, PNG, WEBP, GIF). La primera es la portada.
       </p>
     </div>
   );

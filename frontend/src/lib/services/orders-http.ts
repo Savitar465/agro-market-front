@@ -122,6 +122,38 @@ export function orderStatusStyle(status: OrderStatus): string {
   return STATUS_STYLES[status] ?? "bg-gray-100 text-gray-800";
 }
 
+/**
+ * Token-based color pair (`color` / `background`) for the AgroMarket `Badge`
+ * pill. Green for success states, accent for pending/preparing, blue-ish for
+ * shipped, muted for delivered, danger for canceled.
+ */
+const STATUS_COLORS: Record<
+  OrderStatus,
+  { color: string; background: string }
+> = {
+  PENDING_PAYMENT: { color: "var(--accent-ink)", background: "var(--accent)" },
+  PAID: { color: "var(--primary)", background: "var(--primary-soft)" },
+  PROCESSING: { color: "var(--accent-ink)", background: "var(--accent)" },
+  SHIPPED: {
+    color: "oklch(45% 0.12 250)",
+    background: "oklch(94% 0.04 250)",
+  },
+  DELIVERED: { color: "var(--muted)", background: "var(--surface-2)" },
+  CANCELED: { color: "var(--danger)", background: "oklch(95% 0.05 28)" },
+};
+
+export function orderStatusColors(status: OrderStatus): {
+  color: string;
+  background: string;
+} {
+  return (
+    STATUS_COLORS[status] ?? {
+      color: "var(--muted)",
+      background: "var(--surface-2)",
+    }
+  );
+}
+
 /** The status a seller/admin may advance to next (UI affordance). */
 export function nextSellerStatuses(status: OrderStatus): OrderStatus[] {
   switch (status) {

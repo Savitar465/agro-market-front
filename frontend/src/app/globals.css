@@ -1,42 +1,586 @@
 @import "tailwindcss";
 
+/*
+ * AgroMarket design system — ported from AgroMarketDesign.html ("huerta" theme).
+ * Fonts are wired through next/font in layout.tsx and exposed as
+ * --font-display / --font-body / --font-mono CSS variables.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* typography */
+  --display: var(--font-display), "Hanken Grotesk", system-ui, sans-serif;
+  --body: var(--font-body), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
+  --card-radius: 16px;
+
+  /* huerta — fresh & clean: crisp white, deep garden green, honey amber */
+  --bg: oklch(98.6% 0.008 130);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(97% 0.012 135);
+  --ink: oklch(26% 0.03 150);
+  --muted: oklch(52% 0.02 150);
+  --faint: oklch(70% 0.015 150);
+  --border: oklch(91% 0.012 140);
+  --primary: oklch(50% 0.12 150);
+  --primary-hover: oklch(44% 0.12 150);
+  --primary-ink: oklch(99% 0.01 150);
+  --primary-soft: oklch(95% 0.04 150);
+  --accent: oklch(72% 0.14 75);
+  --accent-ink: oklch(30% 0.06 70);
+  --danger: oklch(58% 0.16 28);
+  --star: oklch(72% 0.15 75);
+  --ring: oklch(50% 0.12 150 / 0.35);
 }
 
+/* Expose tokens to Tailwind utilities so `bg-primary`, `text-ink`, etc. work. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-star: var(--star);
+  --font-sans: var(--body);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--body);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-/*
- * Form controls keep a light background across the app, so force a dark,
- * readable text color instead of inheriting the (possibly light) body
- * foreground. Applies project-wide, including future inputs.
- */
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+/* Form controls inherit the readable ink color. */
 input,
 textarea,
 select {
-  color: #171717;
+  color: var(--ink);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #6b7280;
+  color: var(--faint);
+}
+
+.agro-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+  width: 100%;
+}
+
+/* product grid — equal-height auto-fill cards */
+.agro-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.agro-grid-wide {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.agro-card {
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s,
+    border-color 0.18s;
+}
+.agro-card:hover {
+  box-shadow: 0 12px 30px oklch(0% 0 0 / 0.08);
+  transform: translateY(-3px);
+  border-color: oklch(85% 0.02 150);
+}
+article.agro-card {
+  border-radius: var(--card-radius);
+}
+
+.agro-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.agro-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.agro-link-hover:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.agro-fav:hover {
+  color: var(--danger);
+}
+
+.agro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid transparent;
+  transition:
+    filter 0.15s,
+    transform 0.05s,
+    background 0.15s;
+}
+.agro-btn:hover {
+  filter: brightness(0.96);
+}
+.agro-btn:active {
+  transform: scale(0.98);
+}
+.agro-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.agro-btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.agro-btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.agro-btn-outline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.agro-btn-ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.agro-btn-soft {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.agro-btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--border);
+}
+/* sizes */
+.agro-btn-sm {
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.agro-btn-md {
+  padding: 10px 16px;
+  font-size: 14px;
+  border-radius: 11px;
+}
+.agro-btn-lg {
+  padding: 14px 22px;
+  font-size: 15.5px;
+  border-radius: 13px;
+}
+
+.agro-iconbtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s;
+}
+.agro-iconbtn:hover {
+  background: var(--surface-2);
+}
+
+.agro-navlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.agro-navlink:hover {
+  background: var(--surface-2);
+}
+
+.agro-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.agro-menu-item:hover {
+  background: var(--surface-2);
+}
+
+.agro-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.agro-cat:hover {
+  color: var(--ink);
+  border-color: var(--faint);
+}
+.agro-cat.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.agro-catstrip {
+  scrollbar-width: none;
+}
+.agro-catstrip::-webkit-scrollbar {
+  display: none;
+}
+
+.agro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.agro-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  height: 38px;
+}
+.agro-select {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  outline: none;
+  padding: 8px 2px;
+  appearance: none;
+  font-weight: 500;
+}
+
+.agro-textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 14px;
+  font-family: inherit;
+  padding: 0;
+}
+.agro-textlink:hover {
+  text-decoration: underline;
+}
+.agro-crumb {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0;
+}
+.agro-crumb:hover {
+  color: var(--primary);
+}
+
+.agro-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 12px 16px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+  color: var(--muted);
+}
+.agro-tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--primary);
+}
+
+.agro-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.agro-field {
+  display: block;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.agro-field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.agro-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: block;
+  color: var(--ink);
+}
+
+.agro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.agro-table th {
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.agro-table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--ink);
+}
+.agro-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.agro-table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.agro-side-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.15s;
+  color: var(--ink);
+  background: transparent;
+}
+.agro-side-link:hover {
+  background: var(--surface-2);
+}
+.agro-side-link.is-active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 650;
+}
+
+.agro-footlink {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  padding: 0;
+  text-align: left;
+}
+.agro-footlink:hover {
+  color: var(--primary);
+}
+
+/* map background (decorative grid for the leaflet container fallback) */
+.agro-mapbg {
+  position: absolute;
+  inset: 0;
+  background-color: oklch(95% 0.012 150);
+  background-image:
+    linear-gradient(oklch(91% 0.015 150) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(91% 0.015 150) 1px, transparent 1px),
+    radial-gradient(circle at 30% 70%, oklch(92% 0.04 150) 0, transparent 30%),
+    radial-gradient(circle at 75% 25%, oklch(93% 0.03 220) 0, transparent 28%);
+  background-size:
+    44px 44px,
+    44px 44px,
+    100% 100%,
+    100% 100%;
+}
+.agro-you-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: var(--ink);
+  opacity: 0.25;
+  animation: agropulse 2s ease-out infinite;
+}
+@keyframes agropulse {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(5);
+    opacity: 0;
+  }
+}
+
+.agro-only-mobile {
+  display: none;
+}
+
+/* ---- responsive ---- */
+@media (max-width: 1024px) {
+  .agro-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .agro-hero-tiles {
+    display: none;
+  }
+  .agro-hero {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 820px) {
+  .agro-only-desktop {
+    display: none !important;
+  }
+  .agro-only-mobile {
+    display: grid;
+  }
+  .agro-2col {
+    grid-template-columns: 1fr !important;
+  }
+  .agro-stat-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .agro-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .agro-grid-wide {
+    grid-template-columns: 1fr;
+  }
+  [class*="agro-wrap"] {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  table.agro-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 520px) {
+  .agro-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
 }

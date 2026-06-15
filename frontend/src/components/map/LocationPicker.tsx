@@ -1,47 +1,57 @@
-'use client'
+"use client";
 
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { useEffect } from 'react'
-import type { Coordinates } from '@/data/products'
+import L from "leaflet";
+import {
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { useEffect } from "react";
+import type { Coordinates } from "@/data/products";
 
 const PickerIcon = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
   iconSize: [25, 41],
   iconAnchor: [12, 41],
-  shadowSize: [41, 41]
-})
+  shadowSize: [41, 41],
+});
 
 interface LocationPickerProps {
   /** Currently selected coordinates, if any. */
-  value?: Coordinates | null
+  value?: Coordinates | null;
   /** Called when the user clicks the map or drags the marker. */
-  onChange: (coords: Coordinates) => void
+  onChange: (coords: Coordinates) => void;
   /** Initial view when there is no value yet. */
-  fallbackCenter?: [number, number]
-  fallbackZoom?: number
+  fallbackCenter?: [number, number];
+  fallbackZoom?: number;
 }
 
-function ClickToPlace({ onChange }: { onChange: (coords: Coordinates) => void }) {
+function ClickToPlace({
+  onChange,
+}: {
+  onChange: (coords: Coordinates) => void;
+}) {
   useMapEvents({
     click(event) {
-      onChange({ lat: event.latlng.lat, lng: event.latlng.lng })
+      onChange({ lat: event.latlng.lat, lng: event.latlng.lng });
     },
-  })
-  return null
+  });
+  return null;
 }
 
 /** Keeps the map centered on the value when it changes from outside (e.g. "use my location"). */
 function FollowValue({ value }: { value?: Coordinates | null }) {
-  const map = useMap()
+  const map = useMap();
   useEffect(() => {
     if (value) {
-      map.setView([value.lat, value.lng], Math.max(map.getZoom(), 13))
+      map.setView([value.lat, value.lng], Math.max(map.getZoom(), 13));
     }
-  }, [value, map])
-  return null
+  }, [value, map]);
+  return null;
 }
 
 export default function LocationPicker({
@@ -50,13 +60,21 @@ export default function LocationPicker({
   fallbackCenter = [-34.6037, -58.3816],
   fallbackZoom = 4,
 }: LocationPickerProps) {
-  const center: [number, number] = value ? [value.lat, value.lng] : fallbackCenter
+  const center: [number, number] = value
+    ? [value.lat, value.lng]
+    : fallbackCenter;
 
   return (
     <MapContainer
       center={center}
       zoom={value ? 13 : fallbackZoom}
-      style={{ height: '100%', width: '100%' }}
+      style={{
+        height: "100%",
+        width: "100%",
+        borderRadius: 16,
+        overflow: "hidden",
+        border: "1px solid var(--border)",
+      }}
       scrollWheelZoom={true}
     >
       <TileLayer
@@ -72,12 +90,12 @@ export default function LocationPicker({
           draggable
           eventHandlers={{
             dragend(event) {
-              const position = (event.target as L.Marker).getLatLng()
-              onChange({ lat: position.lat, lng: position.lng })
+              const position = (event.target as L.Marker).getLatLng();
+              onChange({ lat: position.lat, lng: position.lng });
             },
           }}
         />
       )}
     </MapContainer>
-  )
+  );
 }

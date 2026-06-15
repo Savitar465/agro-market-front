@@ -1,192 +1,448 @@
 "use client";
 
-import { useStore } from "@/lib/store";
 import Link from "next/link";
+import {
+  Button,
+  Icon,
+  ImageTile,
+  PageTitle,
+  QtyStepper,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatCurrency } from "@/lib/format";
+import { useStore } from "@/lib/store";
+
+const FREE_SHIPPING_THRESHOLD = 100;
 
 export default function Page() {
   const { isAuthenticated, isAuthLoading } = useAuth();
-  const { cart, cartTotal, cartLoading, updateCartQty, removeFromCart, clearCart } =
-    useStore();
+  const {
+    cart,
+    cartTotal,
+    cartLoading,
+    updateCartQty,
+    removeFromCart,
+    clearCart,
+  } = useStore();
 
   if (isAuthLoading || cartLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-600"></div>
+      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+        <div
+          style={{
+            minHeight: 400,
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          <div
+            className="animate-spin"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 999,
+              border: "3px solid var(--border)",
+              borderTopColor: "var(--primary)",
+            }}
+          />
+        </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl mb-4">
-          Shopping Cart
-        </h1>
-        <p className="text-gray-600 mb-6">Please login to view your cart.</p>
-        <Link
-          href="/login"
-          className="inline-block rounded-md bg-indigo-600 px-6 py-3 text-base font-medium text-white hover:bg-indigo-700"
-        >
-          Login
-        </Link>
+      <div
+        className="agro-wrap"
+        style={{ padding: "60px 0", textAlign: "center" }}
+      >
+        <div style={{ maxWidth: 420, margin: "0 auto" }}>
+          <span
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 999,
+              background: "var(--primary-soft)",
+              color: "var(--primary)",
+              display: "grid",
+              placeItems: "center",
+              margin: "0 auto",
+            }}
+          >
+            <Icon name="cart" size={34} />
+          </span>
+          <PageTitle style={{ margin: "20px 0 8px" }}>Tu carrito</PageTitle>
+          <p
+            style={{
+              color: "var(--muted)",
+              fontSize: 15,
+              margin: "0 0 22px",
+            }}
+          >
+            Inicia sesión para ver tu carrito.
+          </p>
+          <Link href="/login">
+            <Button size="lg" icon="user">
+              Iniciar sesión
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }
 
   const handleClear = () => {
-    if (window.confirm("Remove all items from your cart?")) {
+    if (window.confirm("¿Quitar todos los productos de tu carrito?")) {
       void clearCart();
     }
   };
 
+  const pct = Math.min(100, (cartTotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartTotal);
+
   return (
-    <div>
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-          Shopping Cart
-        </h1>
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          marginBottom: 24,
+          flexWrap: "wrap",
+        }}
+      >
+        <PageTitle>Tu carrito</PageTitle>
         {cart.length > 0 && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="text-sm font-medium text-red-600 hover:text-red-500"
-          >
-            Empty cart
-          </button>
+          <Button variant="ghost" size="sm" icon="trash" onClick={handleClear}>
+            Vaciar carrito
+          </Button>
         )}
       </div>
 
       {cart.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-600 mb-6">Your cart is empty.</p>
-          <Link
-            href="/store"
-            className="inline-block rounded-md bg-indigo-600 px-6 py-3 text-base font-medium text-white hover:bg-indigo-700"
+        <div style={{ textAlign: "center", padding: "60px 0" }}>
+          <span
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 999,
+              background: "var(--primary-soft)",
+              color: "var(--primary)",
+              display: "grid",
+              placeItems: "center",
+              margin: "0 auto",
+            }}
           >
-            Continue Shopping
+            <Icon name="cart" size={34} />
+          </span>
+          <p
+            style={{
+              color: "var(--muted)",
+              fontSize: 15,
+              margin: "18px 0 22px",
+            }}
+          >
+            Tu carrito está vacío.
+          </p>
+          <Link href="/store">
+            <Button size="lg" iconRight="arrowR">
+              Seguir comprando
+            </Button>
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="md:col-span-2">
-            <ul role="list" className="-my-6 divide-y divide-gray-200">
-              {cart.map((item) => {
-                const unitPrice = Number(item.product?.price ?? 0);
-                const lineTotal = unitPrice * item.quantity;
-                const stock = item.product?.stock;
-                const atMaxStock =
-                  stock !== undefined && item.quantity >= stock;
+        <div
+          className="agro-2col"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1.6fr 1fr",
+            gap: 28,
+            alignItems: "start",
+          }}
+        >
+          {/* Line items */}
+          <div
+            className="agro-panel"
+            style={{ display: "flex", flexDirection: "column", gap: 4 }}
+          >
+            {cart.map((item, idx) => {
+              const unitPrice = Number(item.product?.price ?? 0);
+              const lineTotal = unitPrice * item.quantity;
+              const stock = item.product?.stock;
+              const atMaxStock = stock !== undefined && item.quantity >= stock;
 
-                return (
-                  <li key={item.itemId} className="flex py-6">
-                    <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
-                      <img
-                        src={item.product?.image}
-                        alt={item.product?.name ?? "Product"}
-                        className="h-full w-full object-cover object-center"
-                      />
+              return (
+                <div
+                  key={item.itemId}
+                  style={{
+                    display: "flex",
+                    gap: 14,
+                    padding: "16px 0",
+                    alignItems: "flex-start",
+                    borderTop: idx === 0 ? "none" : "1px solid var(--border)",
+                  }}
+                >
+                  <Link
+                    href={`/products/${item.productId}`}
+                    style={{
+                      width: 84,
+                      flexShrink: 0,
+                      borderRadius: 12,
+                      overflow: "hidden",
+                      display: "block",
+                    }}
+                  >
+                    <ImageTile
+                      src={item.product?.image}
+                      alt={item.product?.name ?? "Producto"}
+                      glyph="leaf"
+                      ratio="1 / 1"
+                      rounded={12}
+                    />
+                  </Link>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 12,
+                      }}
+                    >
+                      <Link
+                        href={`/products/${item.productId}`}
+                        className="agro-clamp-2"
+                        style={{
+                          fontSize: 15,
+                          fontWeight: 600,
+                          color: "var(--ink)",
+                          textDecoration: "none",
+                        }}
+                      >
+                        {item.product?.name}
+                      </Link>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 15,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {formatCurrency(lineTotal)}
+                      </span>
                     </div>
+                    <p
+                      style={{
+                        margin: "4px 0 12px",
+                        fontSize: 13,
+                        color: "var(--muted)",
+                      }}
+                    >
+                      {formatCurrency(unitPrice)}
+                      {item.product?.unit ? ` / ${item.product.unit}` : ""}
+                    </p>
 
-                    <div className="ml-4 flex flex-1 flex-col">
-                      <div>
-                        <div className="flex justify-between text-base font-medium text-gray-900">
-                          <h3>
-                            <Link href={`/products/${item.productId}`}>
-                              {item.product?.name}
-                            </Link>
-                          </h3>
-                          <p className="ml-4">{formatCurrency(lineTotal)}</p>
-                        </div>
-                        <p className="mt-1 text-sm text-gray-500">
-                          {formatCurrency(unitPrice)}
-                          {item.product?.unit ? ` ${item.product.unit}` : ""}
-                        </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 12,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <QtyStepper
+                          value={item.quantity}
+                          onChange={(v) => updateCartQty(item.itemId, v)}
+                          min={1}
+                          max={stock ?? 99}
+                          size="sm"
+                        />
+                        {atMaxStock && (
+                          <span
+                            style={{
+                              fontSize: 12,
+                              color: "var(--accent-ink)",
+                            }}
+                          >
+                            Máx. disponible
+                          </span>
+                        )}
                       </div>
-                      <div className="flex flex-1 items-end justify-between text-sm">
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-600">Quantity</span>
-                          <div className="flex items-center rounded border border-gray-300">
-                            <button
-                              type="button"
-                              aria-label="Decrease quantity"
-                              disabled={item.quantity <= 1}
-                              onClick={() =>
-                                updateCartQty(item.itemId, item.quantity - 1)
-                              }
-                              className="px-3 py-1 text-lg leading-none text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              −
-                            </button>
-                            <span className="w-10 text-center tabular-nums">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label="Increase quantity"
-                              disabled={atMaxStock}
-                              onClick={() =>
-                                updateCartQty(item.itemId, item.quantity + 1)
-                              }
-                              className="px-3 py-1 text-lg leading-none text-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              +
-                            </button>
-                          </div>
-                          {atMaxStock && (
-                            <span className="text-xs text-amber-600">
-                              Max stock
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(item.itemId)}
-                          className="font-medium text-indigo-600 hover:text-indigo-500"
-                        >
-                          Remove
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(item.itemId)}
+                        className="agro-textlink"
+                        style={{ fontSize: 13 }}
+                      >
+                        <Icon name="trash" size={14} />
+                        Quitar
+                      </button>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="border-t border-gray-200 pt-8 md:border-t-0 md:pt-0">
-            <h2 className="text-lg font-medium text-gray-900">Order summary</h2>
-            <div className="mt-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600">Subtotal</p>
-                <p className="text-sm font-medium text-gray-900">
-                  {formatCurrency(cartTotal)}
+          {/* Order summary */}
+          <aside style={{ position: "sticky", top: 90 }}>
+            <div className="agro-panel">
+              <h2
+                style={{
+                  fontSize: 16,
+                  fontWeight: 650,
+                  margin: "0 0 16px",
+                }}
+              >
+                Resumen del pedido
+              </h2>
+
+              {/* Free-shipping progress */}
+              <div style={{ marginBottom: 18 }}>
+                <p
+                  style={{
+                    fontSize: 13,
+                    color: "var(--muted)",
+                    margin: "0 0 8px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Icon
+                    name="truck"
+                    size={15}
+                    style={{ color: "var(--primary)" }}
+                  />
+                  {cartTotal >= FREE_SHIPPING_THRESHOLD ? (
+                    <span>
+                      <b style={{ color: "var(--primary)" }}>
+                        ¡Tienes envío gratis!
+                      </b>
+                    </span>
+                  ) : (
+                    <span>
+                      Te faltan{" "}
+                      <b style={{ color: "var(--ink)" }}>
+                        {formatCurrency(remaining)}
+                      </b>{" "}
+                      para el envío gratis
+                    </span>
+                  )}
                 </p>
+                <div
+                  style={{
+                    height: 6,
+                    borderRadius: 999,
+                    background: "var(--surface-2)",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${pct}%`,
+                      height: "100%",
+                      background: "var(--primary)",
+                      transition: "width .3s",
+                    }}
+                  />
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600">Shipping</p>
-                <p className="text-sm font-medium text-gray-900">Free</p>
+
+              <div
+                style={{
+                  borderTop: "1px solid var(--border)",
+                  paddingTop: 14,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  fontSize: 14,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span style={{ color: "var(--muted)" }}>Subtotal</span>
+                  <span style={{ fontWeight: 600 }}>
+                    {formatCurrency(cartTotal)}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span style={{ color: "var(--muted)" }}>Envío</span>
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      color:
+                        cartTotal >= FREE_SHIPPING_THRESHOLD
+                          ? "var(--primary)"
+                          : "var(--ink)",
+                    }}
+                  >
+                    Gratis
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    marginTop: 4,
+                    paddingTop: 12,
+                    borderTop: "1px solid var(--border)",
+                  }}
+                >
+                  <b style={{ fontSize: 16 }}>Total</b>
+                  <b
+                    style={{
+                      fontFamily: "var(--display)",
+                      fontSize: 24,
+                    }}
+                  >
+                    {formatCurrency(cartTotal)}
+                  </b>
+                </div>
               </div>
-              <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                <p className="text-base font-medium text-gray-900">
-                  Order total
-                </p>
-                <p className="text-base font-medium text-gray-900">
-                  {formatCurrency(cartTotal)}
-                </p>
-              </div>
-            </div>
-            <div className="mt-6">
+
               <Link
                 href="/checkout"
-                className="flex w-full items-center justify-center rounded-md border border-transparent bg-indigo-600 px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-indigo-700"
+                style={{ display: "block", marginTop: 18 }}
               >
-                Checkout
+                <Button size="lg" full iconRight="arrowR">
+                  Finalizar compra
+                </Button>
+              </Link>
+
+              <Link
+                href="/store"
+                className="agro-textlink"
+                style={{
+                  justifyContent: "center",
+                  marginTop: 14,
+                  fontSize: 13,
+                }}
+              >
+                <Icon name="arrowL" size={14} />
+                Seguir comprando
               </Link>
             </div>
-          </div>
+          </aside>
         </div>
       )}
     </div>

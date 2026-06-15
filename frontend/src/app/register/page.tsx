@@ -1,9 +1,10 @@
 "use client";
 
-import { useAuth } from "@/lib/auth/auth-context";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Button, Icon, PageTitle } from "@/components/ui";
+import { useAuth } from "@/lib/auth/auth-context";
 
 type RegisterRole = "user" | "seller";
 
@@ -40,117 +41,158 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-gray-200 p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-gray-900">Create account</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Join AgroMarket as a buyer or a producer.
-      </p>
-
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-700"
+    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div
+        className="agro-panel"
+        style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+            marginBottom: 18,
+          }}
+        >
+          <span
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              background: "var(--primary)",
+              color: "var(--primary-ink)",
+              display: "grid",
+              placeItems: "center",
+            }}
           >
-            Full name
-          </label>
-          <input
-            id="name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="username"
-            className="block text-sm font-medium text-gray-700"
+            <Icon name="sprout" size={26} />
+          </span>
+          <PageTitle style={{ fontSize: 26 }}>Crear cuenta</PageTitle>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 14,
+              color: "var(--muted)",
+              textAlign: "center",
+            }}
           >
-            Username
-          </label>
-          <input
-            id="username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            At least 8 characters with uppercase, lowercase, number, and symbol.
+            Únete a AgroMarket como comprador o productor.
           </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="role"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Account type
-          </label>
-          <select
-            id="role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as RegisterRole)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="user">Consumidor (buyer)</option>
-            <option value="seller">Productor (seller)</option>
-          </select>
-        </div>
-
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
-          {isSubmitting ? "Creating account..." : "Create account"}
-        </button>
-      </form>
+          <div>
+            <label htmlFor="name" className="agro-label">
+              Nombre completo
+            </label>
+            <input
+              id="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="agro-field"
+            />
+          </div>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
-        Already have an account?{" "}
-        <Link href="/login" className="text-indigo-600 hover:text-indigo-500">
-          Sign in
-        </Link>
-      </p>
+          <div>
+            <label htmlFor="username" className="agro-label">
+              Usuario
+            </label>
+            <input
+              id="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="agro-label">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="agro-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="agro-label">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="agro-field"
+            />
+            <p
+              style={{
+                margin: "6px 0 0",
+                fontSize: 12,
+                color: "var(--muted)",
+              }}
+            >
+              Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="role" className="agro-label">
+              Tipo de cuenta
+            </label>
+            <div className="agro-select-wrap" style={{ width: "100%" }}>
+              <Icon name="user" size={15} />
+              <select
+                id="role"
+                value={role}
+                onChange={(e) => setRole(e.target.value as RegisterRole)}
+                className="agro-select"
+                style={{ flex: 1 }}
+              >
+                <option value="user">Consumidor (comprador)</option>
+                <option value="seller">Productor (vendedor)</option>
+              </select>
+              <Icon name="chevD" size={14} />
+            </div>
+          </div>
+
+          {error ? (
+            <p style={{ margin: 0, fontSize: 14, color: "var(--danger)" }}>
+              {error}
+            </p>
+          ) : null}
+
+          <Button type="submit" disabled={isSubmitting} full>
+            {isSubmitting ? "Creando cuenta…" : "Crear cuenta"}
+          </Button>
+        </form>
+
+        <p
+          style={{
+            marginTop: 18,
+            textAlign: "center",
+            fontSize: 14,
+            color: "var(--muted)",
+          }}
+        >
+          ¿Ya tienes una cuenta?{" "}
+          <Link href="/login" className="agro-textlink">
+            Ingresar
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

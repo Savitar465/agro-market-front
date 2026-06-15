@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { useEffect, useState } from "react";
 
 type QrCodeProps = {
   value: string;
@@ -33,14 +33,19 @@ export default function QrCode({ value, size = 220 }: QrCodeProps) {
   }, [value, size]);
 
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>;
+    return <p style={{ fontSize: 14, color: "var(--danger)" }}>{error}</p>;
   }
 
   if (!dataUrl) {
     return (
       <div
-        className="animate-pulse rounded-md bg-gray-200"
-        style={{ width: size, height: size }}
+        className="animate-pulse"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: 12,
+          background: "var(--surface-2)",
+        }}
       />
     );
   }
@@ -51,7 +56,7 @@ export default function QrCode({ value, size = 220 }: QrCodeProps) {
       alt="Payment QR code"
       width={size}
       height={size}
-      className="rounded-md border border-gray-200"
+      style={{ borderRadius: 12, border: "1px solid var(--border)" }}
     />
   );
 }
