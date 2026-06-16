@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { IconName } from "@/components/ui";
-import { Badge, Button, Icon, PageTitle } from "@/components/ui";
+import { Badge, Button, Icon } from "@/components/ui";
 import { useAuth } from "@/lib/auth/auth-context";
 import { rolesLabel } from "@/lib/roles";
+import type { Role } from "@/lib/services/auth-http";
 import {
   deleteUser,
   listUsers,
@@ -13,6 +14,9 @@ import {
   reactivateUser,
   suspendUser,
 } from "@/lib/services/users-http";
+
+type RoleFilter = "all" | Role;
+type StatusFilter = "all" | "active" | "suspended";
 
 function StatCard({
   icon,
@@ -64,6 +68,9 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -110,20 +117,26 @@ export default function AdminUsersPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
-        <p style={{ color: "var(--muted)" }}>Cargando usuarios…</p>
-      </div>
-    );
-  }
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== "all" && !u.roles.includes(roleFilter)) return false;
+      if (statusFilter === "active" && !u.isActive) return false;
+      if (statusFilter === "suspended" && u.isActive) return false;
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
+      );
+    });
+  }, [users, query, roleFilter, statusFilter]);
 
+  if (loading) {
+    return <p style={{ color: "var(--muted)" }}>Cargando usuarios…</p>;
+  }
   if (error) {
-    return (
-      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
-        <p style={{ color: "var(--danger)" }}>{error}</p>
-      </div>
-    );
+    return <p style={{ color: "var(--danger)" }}>{error}</p>;
   }
 
   const activeCount = users.filter((u) => u.isActive).length;
@@ -131,15 +144,7 @@ export default function AdminUsersPage() {
   const adminCount = users.filter((u) => u.roles.includes("admin")).length;
 
   return (
-    <div
-      className="agro-wrap"
-      style={{
-        padding: "28px 0 60px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 22,
-      }}
-    >
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div
         style={{
           display: "flex",
@@ -150,8 +155,10 @@ export default function AdminUsersPage() {
         }}
       >
         <div>
-          <PageTitle style={{ fontSize: 26 }}>Gestión de usuarios</PageTitle>
-          <p style={{ margin: "6px 0 0", fontSize: 14, color: "var(--muted)" }}>
+          <h2 style={{ fontFamily: "var(--display)", fontSize: 22, margin: 0 }}>
+            Gestión de usuarios
+          </h2>
+          <p style={{ margin: "5px 0 0", fontSize: 14, color: "var(--muted)" }}>
             Crear, editar, asociar tipo de usuario y suspender o reactivar
             cuentas.
           </p>
@@ -190,6 +197,57 @@ export default function AdminUsersPage() {
         />
       </div>
 
+      <div
+        style={{
+          display: "flex",
+          gap: 12,
+          flexWrap: "wrap",
+          alignItems: "center",
+        }}
+      >
+        <div style={{ position: "relative", flex: 1, minWidth: 220 }}>
+          <Icon
+            name="search"
+            size={17}
+            style={{
+              position: "absolute",
+              left: 12,
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--faint)",
+            }}
+          />
+          <input
+            className="agro-field"
+            style={{ paddingLeft: 38 }}
+            placeholder="Buscar por nombre, usuario o correo…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <select
+          className="agro-field"
+          style={{ width: "auto", minWidth: 150 }}
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
+        >
+          <option value="all">Todos los tipos</option>
+          <option value="user">Consumidores</option>
+          <option value="seller">Productores</option>
+          <option value="admin">Administradores</option>
+        </select>
+        <select
+          className="agro-field"
+          style={{ width: "auto", minWidth: 150 }}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+        >
+          <option value="all">Todos los estados</option>
+          <option value="active">Activos</option>
+          <option value="suspended">Suspendidos</option>
+        </select>
+      </div>
+
       <div className="agro-panel" style={{ padding: 0, overflow: "hidden" }}>
         <table className="agro-table">
           <thead>
@@ -201,7 +259,7 @@ export default function AdminUsersPage() {
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => {
+            {filtered.map((u) => {
               const isSelf = currentUser?.id === u.id;
               return (
                 <tr key={u.id}>
@@ -293,7 +351,7 @@ export default function AdminUsersPage() {
                 </tr>
               );
             })}
-            {users.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
                 <td
                   colSpan={4}
@@ -304,7 +362,7 @@ export default function AdminUsersPage() {
                     fontSize: 14,
                   }}
                 >
-                  No hay usuarios todavía.
+                  No hay usuarios que coincidan.
                 </td>
               </tr>
             ) : null}

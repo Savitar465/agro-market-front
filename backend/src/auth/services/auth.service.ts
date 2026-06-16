@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -34,6 +35,14 @@ export class AuthService implements IAuthService {
     const isMatch = await bcrypt.compare(pass, user.password ?? '');
     if (!isMatch) {
       throw new UnauthorizedException();
+    }
+
+    // A suspended/blocked account must not be able to sign in, even with the
+    // correct password (admin set isActive=false via /users/:id/suspend).
+    if (user.isActive === false) {
+      throw new ForbiddenException(
+        'Tu cuenta está suspendida. Contacta al administrador.',
+      );
     }
 
     return this.buildAuthResult(user);

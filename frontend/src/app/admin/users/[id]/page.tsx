@@ -110,7 +110,7 @@ export default function EditUserPage() {
 
   if (loading) {
     return (
-      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div style={{ maxWidth: 640 }}>
         <p style={{ color: "var(--muted)" }}>Cargando…</p>
       </div>
     );
@@ -118,14 +118,14 @@ export default function EditUserPage() {
 
   if (error && !user) {
     return (
-      <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+      <div style={{ maxWidth: 640 }}>
         <p style={{ color: "var(--danger)" }}>{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
+    <div style={{ maxWidth: 640 }}>
       <div
         className="agro-panel"
         style={{ maxWidth: 460, margin: "0 auto", width: "100%" }}

@@ -146,7 +146,7 @@ export default function Navbar({
   accountLinks.push({ href: "/profile", label: "Mi perfil", icon: "user" });
   if (isAdmin) {
     accountLinks.push({
-      href: "/admin/users",
+      href: "/admin",
       label: "Administración",
       icon: "layers",
     });

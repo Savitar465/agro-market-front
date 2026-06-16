@@ -479,6 +479,30 @@ article.agro-card {
   font-weight: 650;
 }
 
+/* ---- admin panel shell ---- */
+.agro-admin-shell {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.agro-admin-aside {
+  position: sticky;
+  top: 84px;
+}
+.agro-admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px;
+}
+.agro-admin-tab:hover {
+  background: var(--surface-2) !important;
+}
+
 .agro-footlink {
   background: none;
   border: none;
@@ -560,6 +584,16 @@ article.agro-card {
   }
   .agro-stat-grid {
     grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .agro-admin-shell {
+    grid-template-columns: 1fr;
+  }
+  .agro-admin-aside {
+    position: static;
+  }
+  .agro-admin-nav {
+    flex-direction: row;
+    overflow-x: auto;
   }
   .agro-grid {
     grid-template-columns: repeat(2, 1fr);

@@ -16,6 +16,7 @@ export const STRIPE_SERVICE = Symbol('STRIPE_SERVICE');
 export const RECOMMENDATIONS_SERVICE = Symbol('RECOMMENDATIONS_SERVICE');
 
 export const AUTH_SERVICE = Symbol('AUTH_SERVICE');
+export const ADMIN_SERVICE = Symbol('ADMIN_SERVICE');
 
 // Swappable LLM provider used for the natural-language layer (recommendation
 // explanations). Implemented today by GeminiAiProvider; replaceable without
