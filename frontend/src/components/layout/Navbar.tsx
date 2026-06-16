@@ -101,11 +101,12 @@ export default function Navbar({
   const { isAuthenticated, isAuthLoading, logout, isSeller, isAdmin } =
     useAuth();
   const canSell = isSeller || isAdmin;
-  const { cart } = useStore();
+  const { cart, favoriteIds } = useStore();
   const cartCount = cart.reduce(
     (sum, item) => sum + (Number(item.quantity) || 0),
     0,
   );
+  const favoriteCount = favoriteIds.size;
 
   const handleLogout = async () => {
     setAccountOpen(false);
@@ -128,6 +129,7 @@ export default function Navbar({
   }[] = [];
   if (canSell) {
     accountLinks.push(
+      { href: "/seller/analytics", label: "Panel de ventas", icon: "chart" },
       { href: "/inventory", label: "Mi inventario", icon: "box" },
       { href: "/sell", label: "Publicar producto", icon: "plus" },
       {
@@ -138,6 +140,11 @@ export default function Navbar({
       { href: "/orders/sales", label: "Pedidos recibidos", icon: "clipboard" },
     );
   }
+  accountLinks.push({
+    href: "/favorites",
+    label: "Mis favoritos",
+    icon: "heart",
+  });
   accountLinks.push({
     href: "/orders",
     label: "Mis pedidos",
@@ -228,6 +235,11 @@ export default function Navbar({
             <Link href="/store" className="agro-navlink">
               <Icon name="store" size={17} />
               Tienda
+            </Link>
+
+            <Link href="/producers" className="agro-navlink">
+              <Icon name="sprout" size={17} />
+              Productores
             </Link>
 
             {!isAuthLoading && isAuthenticated ? (
@@ -339,6 +351,38 @@ export default function Navbar({
             )}
           </nav>
 
+          {!isAuthLoading && isAuthenticated && (
+            <Link
+              href="/favorites"
+              className="agro-iconbtn agro-only-desktop"
+              style={{ position: "relative" }}
+              aria-label="Favoritos"
+            >
+              <Icon name="heart" size={22} />
+              {favoriteCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -3,
+                    right: -3,
+                    minWidth: 18,
+                    height: 18,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: "var(--danger)",
+                    color: "#fff",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    display: "grid",
+                    placeItems: "center",
+                  }}
+                >
+                  {favoriteCount}
+                </span>
+              )}
+            </Link>
+          )}
+
           <Link
             href="/cart"
             className="agro-iconbtn"
@@ -425,6 +469,14 @@ export default function Navbar({
               <Icon name="store" size={18} />
               Tienda
             </Link>
+            <Link
+              href="/producers"
+              className="agro-menu-item"
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon name="sprout" size={18} />
+              Productores
+            </Link>
             {isAuthenticated ? (
               <>
                 {accountLinks.map((l) => (
@@ -485,6 +537,7 @@ function Footer() {
       "Comprar",
       [
         ["Todos los productos", "/store"],
+        ["Productores locales", "/producers"],
         ["Tu carrito", "/cart"],
         ["Tus pedidos", "/orders"],
       ],

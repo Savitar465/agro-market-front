@@ -1,11 +1,25 @@
 import type { Coordinates } from "./products";
 
+export type SellerVerificationStatus = "PENDING" | "VERIFIED" | "REJECTED";
+
 export type Seller = {
   id: string;
   name: string;
   productIds: string[];
   location?: string;
   coords?: Coordinates;
+  /** Region / department the farm operates in. */
+  region?: string;
+  /** Long-form "Nuestra historia" copy. */
+  story?: string;
+  /** Growing practices ("prácticas de cultivo"). */
+  practices?: string[];
+  /** Free-form descriptive tags. */
+  tags?: string[];
+  /** Year the farm was founded. */
+  since?: number;
+  /** Admin verification state (drives the "Verificado" badge). */
+  verificationStatus?: SellerVerificationStatus;
 };
 
 export const sellers: Seller[] = [

@@ -13,6 +13,8 @@ import { OrdersModule } from './orders/orders.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
 import { AdminModule } from './admin/admin.module';
+import { FavoritesModule } from './favorites/favorites.module';
+import { ReviewsModule } from './reviews/reviews.module';
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { AdminModule } from './admin/admin.module';
     OrdersModule,
     RecommendationsModule,
     AdminModule,
+    FavoritesModule,
+    ReviewsModule,
     AuthModule,
     UploadsModule,
     TypeOrmModule.forRoot(configService.getTypeOrmConfig()),

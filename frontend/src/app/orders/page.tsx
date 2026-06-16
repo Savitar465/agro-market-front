@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import OrderDateFilter from "@/components/orders/OrderDateFilter";
 import { Badge, Button, Icon, PageTitle } from "@/components/ui";
+import { formatDeliveryEstimate } from "@/lib/delivery";
 import { formatCurrency } from "@/lib/format";
 import {
   getMyOrders,
@@ -155,6 +156,25 @@ export default function OrdersPage() {
                         · {order.itemCount}{" "}
                         {order.itemCount === 1 ? "artículo" : "artículos"}
                       </p>
+                      {order.status !== "CANCELED" &&
+                        order.status !== "DELIVERED" &&
+                        formatDeliveryEstimate(order.estimatedDeliveryAt) && (
+                          <p
+                            style={{
+                              margin: "4px 0 0",
+                              fontSize: 12.5,
+                              color: "var(--primary)",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 5,
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Icon name="truck" size={13} />
+                            Llega{" "}
+                            {formatDeliveryEstimate(order.estimatedDeliveryAt)}
+                          </p>
+                        )}
                     </div>
                     <div
                       style={{

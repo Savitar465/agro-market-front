@@ -36,7 +36,24 @@ const LocationPicker = dynamic(
 type SellerFormValues = {
   name: string;
   location?: string;
+  region?: string;
+  story?: string;
+  /** Comma- or newline-separated, split into an array on submit. */
+  practices?: string;
+  /** Comma-separated, split into an array on submit. */
+  tags?: string;
+  since?: number;
 };
+
+/** Splits a comma/newline-separated string into a trimmed, non-empty list. */
+function splitList(value?: string): string[] | undefined {
+  if (!value) return undefined;
+  const items = value
+    .split(/[\n,]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return items.length > 0 ? items : undefined;
+}
 
 export default function Page() {
   const { user } = useAuth();
@@ -72,7 +89,15 @@ export default function Page() {
         if (profile) {
           setExisting(profile);
           setCoords(profile.coords);
-          reset({ name: profile.name, location: profile.location });
+          reset({
+            name: profile.name,
+            location: profile.location,
+            region: profile.region,
+            story: profile.story,
+            practices: profile.practices?.join(", "),
+            tags: profile.tags?.join(", "),
+            since: profile.since,
+          });
         } else {
           reset({ name: user.name });
         }
@@ -97,7 +122,19 @@ export default function Page() {
 
   const onSubmit = async (data: SellerFormValues) => {
     setFormError(null);
-    const payload = { name: data.name, location: data.location, coords };
+    const payload = {
+      name: data.name,
+      location: data.location,
+      coords,
+      region: data.region || undefined,
+      story: data.story || undefined,
+      practices: splitList(data.practices),
+      tags: splitList(data.tags),
+      since:
+        data.since !== undefined && !Number.isNaN(Number(data.since))
+          ? Number(data.since)
+          : undefined,
+    };
 
     try {
       if (existing) {
@@ -162,15 +199,90 @@ export default function Page() {
               />
             </div>
 
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 16,
+              }}
+            >
+              <div>
+                <label htmlFor="location" className="agro-label">
+                  Ubicación
+                </label>
+                <input
+                  {...register("location")}
+                  type="text"
+                  id="location"
+                  placeholder="Ciudad, Provincia"
+                  className="agro-field"
+                />
+              </div>
+              <div>
+                <label htmlFor="region" className="agro-label">
+                  Región / departamento
+                </label>
+                <input
+                  {...register("region")}
+                  type="text"
+                  id="region"
+                  placeholder="Ej. Cochabamba"
+                  className="agro-field"
+                />
+              </div>
+            </div>
+
             <div>
-              <label htmlFor="location" className="agro-label">
-                Ubicación
+              <label htmlFor="since" className="agro-label">
+                Año de fundación{" "}
+                <span style={{ color: "var(--faint)" }}>(opcional)</span>
               </label>
               <input
-                {...register("location")}
+                {...register("since", { valueAsNumber: true, min: 1900 })}
+                type="number"
+                id="since"
+                placeholder="Ej. 2015"
+                className="agro-field"
+                style={{ maxWidth: 200 }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="story" className="agro-label">
+                Nuestra historia
+              </label>
+              <textarea
+                {...register("story")}
+                id="story"
+                rows={4}
+                placeholder="Contá quién está detrás de la finca y qué la hace especial…"
+                className="agro-field"
+                style={{ minHeight: 110, resize: "vertical" }}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="practices" className="agro-label">
+                Prácticas de cultivo
+              </label>
+              <input
+                {...register("practices")}
                 type="text"
-                id="location"
-                placeholder="Ciudad, Provincia"
+                id="practices"
+                placeholder="Separá con comas: Sin agroquímicos, Riego por goteo…"
+                className="agro-field"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="tags" className="agro-label">
+                Etiquetas
+              </label>
+              <input
+                {...register("tags")}
+                type="text"
+                id="tags"
+                placeholder="Separá con comas: Orgánico, Familiar, Local…"
                 className="agro-field"
               />
             </div>

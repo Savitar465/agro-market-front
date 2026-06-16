@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui";
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin", label: "Panel", icon: "chart" },
   { href: "/admin/users", label: "Usuarios", icon: "user" },
+  { href: "/admin/sellers", label: "Productores", icon: "store" },
   { href: "/admin/products", label: "Productos", icon: "box" },
   { href: "/admin/orders", label: "Pedidos", icon: "clipboard" },
 ];
@@ -35,7 +36,7 @@ export default function AdminNav() {
               fontSize: 14,
               fontWeight: active ? 600 : 500,
               textDecoration: "none",
-              color: active ? "var(--primary-ink)" : "var(--muted)",
+              color: active ? "var(--primary)" : "var(--muted)",
               background: active ? "var(--primary-soft)" : "transparent",
             }}
           >

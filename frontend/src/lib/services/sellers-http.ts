@@ -1,5 +1,5 @@
 import type { Coordinates } from "@/data/products";
-import type { Seller } from "@/data/sellers";
+import type { Seller, SellerVerificationStatus } from "@/data/sellers";
 import { apiRequest } from "@/lib/services/http-client";
 
 const SELLERS_PATH = "/sellers";
@@ -10,6 +10,12 @@ export type SellerProfile = {
   location?: string;
   userId?: string;
   coords?: Coordinates;
+  region?: string;
+  story?: string;
+  practices?: string[];
+  tags?: string[];
+  since?: number;
+  verificationStatus?: SellerVerificationStatus;
 };
 
 type ApiSeller = {
@@ -18,12 +24,23 @@ type ApiSeller = {
   location?: string;
   userId?: string;
   coords?: Coordinates;
+  region?: string | null;
+  story?: string | null;
+  practices?: string[] | null;
+  tags?: string[] | null;
+  since?: number | null;
+  verificationStatus?: SellerVerificationStatus | null;
 };
 
 export type SellerPayload = {
   name: string;
   location?: string;
   coords?: Coordinates;
+  region?: string;
+  story?: string;
+  practices?: string[];
+  tags?: string[];
+  since?: number;
 };
 
 function normalizeSeller(raw: ApiSeller): SellerProfile {
@@ -33,6 +50,12 @@ function normalizeSeller(raw: ApiSeller): SellerProfile {
     location: raw.location,
     userId: raw.userId,
     coords: raw.coords,
+    region: raw.region ?? undefined,
+    story: raw.story ?? undefined,
+    practices: raw.practices ?? undefined,
+    tags: raw.tags ?? undefined,
+    since: raw.since ?? undefined,
+    verificationStatus: raw.verificationStatus ?? undefined,
   };
 }
 
@@ -43,6 +66,12 @@ export function toStoreSeller(seller: SellerProfile): Seller {
     name: seller.name,
     location: seller.location,
     coords: seller.coords,
+    region: seller.region,
+    story: seller.story,
+    practices: seller.practices,
+    tags: seller.tags,
+    since: seller.since,
+    verificationStatus: seller.verificationStatus,
     productIds: [],
   };
 }

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Button, Icon, PageTitle } from "@/components/ui";
+import { formatDeliveryEstimate } from "@/lib/delivery";
 import { formatCurrency } from "@/lib/format";
+import { getOrder } from "@/lib/services/orders-http";
 import {
   getPaymentStatus,
   type PaymentStatusResult,
@@ -35,6 +37,7 @@ function Confirmation() {
   const { refreshCart, refreshProducts } = useStore();
   const [payment, setPayment] = useState<PaymentStatusResult | null>(null);
   const [shipping, setShipping] = useState<Shipping | null>(null);
+  const [eta, setEta] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const finalizedRef = useRef(false);
 
@@ -52,7 +55,10 @@ function Confirmation() {
         const status = await getPaymentStatus(paymentId);
         if (!active) return;
         setPayment(status);
-        if (status.status === "PAID" && !finalizedRef.current) {
+        // Cash-on-delivery orders are committed immediately (payment stays
+        // PENDING until the courier collects), so they count as confirmed too.
+        const settled = status.status === "PAID" || status.method === "cash";
+        if (settled && !finalizedRef.current) {
           finalizedRef.current = true;
           // The purchased cart is closed server-side; sync local state.
           await refreshCart();
@@ -76,6 +82,23 @@ function Confirmation() {
     };
   }, [paymentId, refreshCart, refreshProducts]);
 
+  // Pull the order's stamped delivery ETA once we know which order it is.
+  useEffect(() => {
+    const orderId = payment?.orderId;
+    if (!orderId) return;
+    let active = true;
+    getOrder(orderId)
+      .then((order) => {
+        if (active) setEta(formatDeliveryEstimate(order.estimatedDeliveryAt));
+      })
+      .catch(() => {
+        /* ETA is supplementary; ignore load errors */
+      });
+    return () => {
+      active = false;
+    };
+  }, [payment?.orderId]);
+
   if (error) {
     return (
       <div className="agro-wrap" style={{ padding: "60px 0" }}>
@@ -97,7 +120,10 @@ function Confirmation() {
     );
   }
 
-  if (!payment || payment.status !== "PAID") {
+  const isCash = payment?.method === "cash";
+  const confirmed = payment != null && (payment.status === "PAID" || isCash);
+
+  if (!confirmed) {
     return (
       <div className="agro-wrap" style={{ padding: "60px 0" }}>
         <div style={{ maxWidth: 440, margin: "0 auto", textAlign: "center" }}>
@@ -148,7 +174,9 @@ function Confirmation() {
             margin: 0,
           }}
         >
-          Gracias por tu compra. Hemos registrado la confirmación.
+          {isCash
+            ? "Tu pedido fue registrado. Pagás en efectivo al recibirlo."
+            : "Gracias por tu compra. Hemos registrado la confirmación."}
         </p>
 
         <div
@@ -169,7 +197,9 @@ function Confirmation() {
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: "var(--muted)" }}>Monto pagado</span>
+            <span style={{ color: "var(--muted)" }}>
+              {isCash ? "Monto a pagar" : "Monto pagado"}
+            </span>
             <span style={{ fontWeight: 600, color: "var(--ink)" }}>
               {formatCurrency(payment.amount, payment.currency)}
             </span>
@@ -177,7 +207,11 @@ function Confirmation() {
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ color: "var(--muted)" }}>Método de pago</span>
             <span style={{ fontWeight: 600, color: "var(--ink)" }}>
-              {payment.method === "qr" ? "QR" : "Tarjeta"}
+              {payment.method === "qr"
+                ? "QR"
+                : payment.method === "cash"
+                  ? "Efectivo contra entrega"
+                  : "Tarjeta"}
             </span>
           </div>
           {payment.paidAt && (
@@ -185,6 +219,14 @@ function Confirmation() {
               <span style={{ color: "var(--muted)" }}>Pagado el</span>
               <span style={{ fontWeight: 600, color: "var(--ink)" }}>
                 {new Date(payment.paidAt).toLocaleString()}
+              </span>
+            </div>
+          )}
+          {eta && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span style={{ color: "var(--muted)" }}>Entrega estimada</span>
+              <span style={{ fontWeight: 600, color: "var(--primary)" }}>
+                {eta}
               </span>
             </div>
           )}

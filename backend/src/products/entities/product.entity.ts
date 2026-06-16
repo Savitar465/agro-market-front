@@ -23,6 +23,15 @@ export class Product extends BaseEntity {
   stock?: number;
   @Column({ type: 'numeric', nullable: true })
   rating?: number;
+  /**
+   * Season the product is in ("De temporada" badge). Free text, e.g. "Verano",
+   * "Otoño". Null means no seasonal flag.
+   */
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  season?: string | null;
+  /** Curated "Destacado de la semana" flag, surfaced in the featured row/hero. */
+  @Column({ type: 'boolean', default: false })
+  featured: boolean;
   @Column({
     type: 'enum',
     enum: ProductStatus,

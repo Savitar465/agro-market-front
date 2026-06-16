@@ -14,7 +14,8 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product, userCoords }: ProductCardProps) {
-  const { addToCart } = useStore();
+  const { addToCart, isFavorite, toggleFavorite } = useStore();
+  const favorited = isFavorite(product.id);
   // Prefer the backend-computed distance; fall back to a local calculation
   // when the product came from an endpoint without coordinates.
   const distance =
@@ -29,6 +30,12 @@ export default function ProductCard({ product, userCoords }: ProductCardProps) {
     e.preventDefault();
     e.stopPropagation();
     void addToCart(product.id, 1);
+  };
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    void toggleFavorite(product.id);
   };
 
   return (
@@ -56,9 +63,15 @@ export default function ProductCard({ product, userCoords }: ProductCardProps) {
           ratio="4 / 3"
           label={product.category}
         />
-        <span
-          className="agro-fav"
-          aria-hidden="true"
+        <button
+          type="button"
+          className={`agro-fav${favorited ? " agro-fav-active" : ""}`}
+          onClick={handleToggleFavorite}
+          aria-pressed={favorited}
+          aria-label={
+            favorited ? "Quitar de favoritos" : "Guardar en favoritos"
+          }
+          title={favorited ? "Quitar de favoritos" : "Guardar en favoritos"}
           style={{
             position: "absolute",
             top: 10,
@@ -67,15 +80,19 @@ export default function ProductCard({ product, userCoords }: ProductCardProps) {
             height: 32,
             borderRadius: 999,
             background: "oklch(100% 0 0 / .85)",
-            color: "var(--muted)",
+            color: favorited ? "var(--danger)" : "var(--muted)",
             display: "grid",
             placeItems: "center",
             backdropFilter: "blur(3px)",
           }}
         >
-          <Icon name="heart" size={16} />
-        </span>
-        {product.stock !== undefined && product.stock <= 0 && (
+          <Icon
+            name="heart"
+            size={16}
+            style={favorited ? { fill: "var(--danger)" } : undefined}
+          />
+        </button>
+        {product.stock !== undefined && product.stock <= 0 ? (
           <span
             style={{
               position: "absolute",
@@ -91,6 +108,28 @@ export default function ProductCard({ product, userCoords }: ProductCardProps) {
           >
             Agotado
           </span>
+        ) : (
+          product.season && (
+            <span
+              style={{
+                position: "absolute",
+                top: 10,
+                left: 10,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                fontSize: 11,
+                fontWeight: 700,
+                color: "var(--accent-ink)",
+                background: "var(--accent)",
+                padding: "4px 9px",
+                borderRadius: 999,
+              }}
+            >
+              <Icon name="sprout" size={12} stroke={2} />
+              De temporada
+            </span>
+          )
         )}
       </div>
 

@@ -1,9 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsArray,
+  IsInt,
   IsNotEmpty,
   IsString,
   IsOptional,
   IsNumber,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -30,6 +34,43 @@ export class CreateSellerDto {
   @IsOptional()
   @IsString()
   location?: string;
+
+  @ApiProperty({ required: false, description: 'Region / department' })
+  @IsOptional()
+  @IsString()
+  region?: string;
+
+  @ApiProperty({ required: false, description: '"Nuestra historia" copy' })
+  @IsOptional()
+  @IsString()
+  story?: string;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: 'Growing practices',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  practices?: string[];
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: 'Descriptive tags',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
+
+  @ApiProperty({ required: false, description: 'Year the farm was founded' })
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  since?: number;
 
   @ApiProperty({
     type: 'string',

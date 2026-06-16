@@ -9,6 +9,7 @@ import type React from "react";
 import Navbar from "@/components/layout/Navbar";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { StoreProvider } from "@/lib/store";
+import { ToastProvider } from "@/lib/toast";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display",
@@ -45,9 +46,11 @@ export default function RootLayout({
         className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}
       >
         <AuthProvider>
-          <StoreProvider>
-            <Navbar>{children}</Navbar>
-          </StoreProvider>
+          <ToastProvider>
+            <StoreProvider>
+              <Navbar>{children}</Navbar>
+            </StoreProvider>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

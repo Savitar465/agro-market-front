@@ -119,10 +119,13 @@ export default function Page() {
 
   const hasActiveFilters = Boolean(query || category || sellerId);
 
-  // Featured = highest-rated products, shown only on the unfiltered feed.
+  // Featured = the curated "Destacados de la semana" the seller/admin flagged.
+  // Falls back to the highest-rated products when nothing is flagged yet, so
+  // the section never renders empty. Shown only on the unfiltered feed.
   const featuredProducts = useMemo(() => {
-    return [...products]
-      .filter((p) => typeof p.rating === "number")
+    const flagged = products.filter((p) => p.featured);
+    const pool = flagged.length > 0 ? flagged : products;
+    return [...pool]
       .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
       .slice(0, 4);
   }, [products]);
@@ -618,8 +621,8 @@ export default function Page() {
           {!hasActiveFilters && featuredProducts.length > 0 && (
             <section style={{ marginBottom: 44 }}>
               <SectionHead
-                title="Productos destacados"
-                sub="Lo mejor valorado por la comunidad"
+                title="Destacados de la semana"
+                sub="Una selección curada de nuestros productores"
               />
               <div className="agro-grid">
                 {featuredProducts.map((product) => (

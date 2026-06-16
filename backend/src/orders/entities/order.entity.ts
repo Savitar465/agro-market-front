@@ -69,6 +69,11 @@ export class Order extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   paidAt?: Date | null;
 
+  // Estimated delivery instant (end of the delivery window) computed at
+  // checkout from the order time + the 18:00 cutoff rule.
+  @Column({ type: 'timestamptz', nullable: true })
+  estimatedDeliveryAt?: Date | null;
+
   @OneToMany(() => OrderItem, (item) => item.order, { cascade: true })
   items?: OrderItem[];
 }

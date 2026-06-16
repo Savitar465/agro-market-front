@@ -3,7 +3,7 @@
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 
 // Fix for default marker icon in Leaflet + Next.js
 const DefaultIcon = L.icon({
@@ -25,12 +25,23 @@ const UserIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
+// Highlighted pin for the currently selected marker (discovery map). Larger and
+// brand-colored so the selection stands out against the default pins.
+const SelectedIcon = L.divIcon({
+  className: "",
+  html: '<span style="display:block;width:22px;height:22px;border-radius:9999px;background:var(--primary);border:4px solid var(--surface);box-shadow:0 0 0 3px var(--primary-soft), 0 2px 8px rgba(0,0,0,.45)"></span>',
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
 export interface MapMarker {
   position: [number, number];
   label: string;
   id?: string;
   /** Optional link rendered inside the popup (e.g. a product page). */
   href?: string;
+  /** Optional custom popup body; overrides the default label/href block. */
+  popup?: ReactNode;
 }
 
 interface MapProps {
@@ -41,6 +52,38 @@ interface MapProps {
   userPosition?: [number, number] | null;
   /** Fit the viewport to all markers (and the user) instead of using center/zoom. */
   fitToMarkers?: boolean;
+  /** Id of the marker to highlight + pan to (and open its popup). */
+  selectedId?: string | null;
+  /** Called with the marker id when a pin is clicked. */
+  onMarkerSelect?: (id: string) => void;
+}
+
+/** Pans to the selected marker and opens its popup whenever the selection changes. */
+function SelectionFlyTo({
+  selectedId,
+  markers,
+  markerRefs,
+}: {
+  selectedId?: string | null;
+  markers: MapMarker[];
+  markerRefs: React.MutableRefObject<Record<string, L.Marker>>;
+}) {
+  const map = useMap();
+  // Read markers through a ref so the effect only fires on selection change,
+  // not on every re-render (markers is a fresh array each render).
+  const markersRef = useRef(markers);
+  markersRef.current = markers;
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const marker = markersRef.current.find((m) => m.id === selectedId);
+    if (!marker) return;
+    map.flyTo(marker.position, Math.max(map.getZoom(), 13), { duration: 0.6 });
+    const instance = markerRefs.current[selectedId];
+    if (instance) instance.openPopup();
+  }, [selectedId, map, markerRefs]);
+
+  return null;
 }
 
 function ChangeView({
@@ -79,7 +122,10 @@ export default function Map({
   markers = [],
   userPosition = null,
   fitToMarkers = false,
+  selectedId = null,
+  onMarkerSelect,
 }: MapProps) {
+  const markerRefs = useRef<Record<string, L.Marker>>({});
   const boundPoints = useMemo(() => {
     const points = markers.map((m) => m.position);
     if (userPosition) points.push(userPosition);
@@ -108,32 +154,63 @@ export default function Map({
       ) : (
         <ChangeView center={center} zoom={zoom} />
       )}
+      <SelectionFlyTo
+        selectedId={selectedId}
+        markers={markers}
+        markerRefs={markerRefs}
+      />
       {userPosition && (
         <Marker position={userPosition} icon={UserIcon}>
-          <Popup>Tu ubicación</Popup>
+          <Popup>
+            <span style={{ fontWeight: 600 }}>Estás aquí</span>
+          </Popup>
         </Marker>
       )}
       {markers.map((marker, index) => (
-        <Marker key={marker.id || index} position={marker.position}>
+        <Marker
+          key={marker.id || index}
+          position={marker.position}
+          icon={
+            marker.id && marker.id === selectedId ? SelectedIcon : DefaultIcon
+          }
+          ref={(instance) => {
+            if (marker.id) {
+              if (instance) {
+                markerRefs.current[marker.id] = instance;
+              } else {
+                delete markerRefs.current[marker.id];
+              }
+            }
+          }}
+          eventHandlers={
+            marker.id && onMarkerSelect
+              ? { click: () => onMarkerSelect(marker.id as string) }
+              : undefined
+          }
+        >
           <Popup>
-            <span
-              style={{
-                display: "block",
-                fontSize: 13,
-                fontWeight: 600,
-                color: "var(--ink)",
-              }}
-            >
-              {marker.label}
-            </span>
-            {marker.href && (
-              <a
-                href={marker.href}
-                className="agro-textlink"
-                style={{ marginTop: 4, display: "inline-flex" }}
-              >
-                Ver más →
-              </a>
+            {marker.popup ?? (
+              <>
+                <span
+                  style={{
+                    display: "block",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "var(--ink)",
+                  }}
+                >
+                  {marker.label}
+                </span>
+                {marker.href && (
+                  <a
+                    href={marker.href}
+                    className="agro-textlink"
+                    style={{ marginTop: 4, display: "inline-flex" }}
+                  >
+                    Ver más →
+                  </a>
+                )}
+              </>
             )}
           </Popup>
         </Marker>

@@ -16,6 +16,10 @@ export type Product = {
   category: string;
   stock?: number;
   rating?: number;
+  /** Season label for the "De temporada" badge (e.g. "Verano"). */
+  season?: string | null;
+  /** Curated "Destacado de la semana" flag. */
+  featured?: boolean;
   status?: ProductStatus;
   /** Distance in km to the seller, computed by the backend when searching with coordinates. */
   distanceKm?: number;

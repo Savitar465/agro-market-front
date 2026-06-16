@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { Badge, Icon, ImageTile, PageTitle } from "@/components/ui";
+import { formatDeliveryEstimate } from "@/lib/delivery";
 import { formatCurrency } from "@/lib/format";
 import {
   getOrder,
@@ -156,6 +157,11 @@ export default function OrderDetailPage({
   const shipping = order.shipping;
   const hasShipping =
     shipping && (shipping.address || shipping.firstName || shipping.email);
+  // ETA is only meaningful while the order is still on its way.
+  const etaLabel =
+    order.status !== "CANCELED" && order.status !== "DELIVERED"
+      ? formatDeliveryEstimate(order.estimatedDeliveryAt)
+      : null;
 
   return (
     <div className="agro-wrap" style={{ padding: "28px 0 60px" }}>
@@ -195,6 +201,26 @@ export default function OrderDetailPage({
         </p>
 
         <StatusTimeline status={order.status} />
+
+        {etaLabel && (
+          <div
+            style={{
+              marginTop: 24,
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              background: "var(--primary-soft)",
+              borderRadius: 12,
+              padding: "12px 16px",
+            }}
+          >
+            <Icon name="truck" size={20} style={{ color: "var(--primary)" }} />
+            <span style={{ fontSize: 14 }}>
+              Entrega estimada:{" "}
+              <b style={{ color: "var(--ink)" }}>{etaLabel}</b>
+            </span>
+          </div>
+        )}
 
         <h2
           style={{

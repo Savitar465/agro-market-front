@@ -1,4 +1,5 @@
 import type { Product } from "@/data/products";
+import type { SellerVerificationStatus } from "@/data/sellers";
 import type { Role } from "@/lib/services/auth-http";
 import { apiRequest } from "@/lib/services/http-client";
 import type { OrderStatus } from "@/lib/services/orders-http";
@@ -26,10 +27,52 @@ export type AdminOverview = {
     byStatus: Record<OrderStatus, number>;
     revenue: number;
   };
-  sellers: { total: number };
+  sellers: { total: number; verified: number; pending: number };
+  monthly: AdminMonthly;
   recentUsers: AdminRecentUser[];
   recentOrders: AdminRecentOrder[];
   recentProducts: AdminRecentProduct[];
+};
+
+export type AdminMonthlyStat = {
+  current: number;
+  previous: number;
+  /** Percentage change vs the previous month; null when there's no baseline. */
+  deltaPct: number | null;
+};
+
+export type AdminMonthly = {
+  gmv: AdminMonthlyStat;
+  orders: AdminMonthlyStat;
+  newBuyers: AdminMonthlyStat;
+  newProducers: AdminMonthlyStat;
+};
+
+export type AdminSeller = {
+  id: string;
+  name: string;
+  location?: string;
+  region?: string;
+  verificationStatus: SellerVerificationStatus;
+  verifiedAt?: string | null;
+  productCount: number;
+  ownerName?: string;
+  ownerEmail?: string;
+  createDateTime?: string;
+};
+
+export type InviteSellerPayload = {
+  name: string;
+  username: string;
+  email: string;
+  location?: string;
+  region?: string;
+};
+
+export type SellerInviteResult = {
+  sellerId: string;
+  user: { id: string; name: string; username: string; email: string };
+  temporaryPassword: string;
 };
 
 export type AdminRecentUser = {
@@ -74,4 +117,33 @@ export async function getAllProducts(): Promise<Product[]> {
     method: "GET",
   });
   return (response || []).map((raw) => normalizeProduct(raw as never));
+}
+
+/** Every producer with verification state + product count (admin table). */
+export async function getAllSellers(): Promise<AdminSeller[]> {
+  const response = await apiRequest<AdminSeller[]>(`${ADMIN_PATH}/sellers`, {
+    method: "GET",
+  });
+  return response || [];
+}
+
+/** Approve / reject / reset a producer's verification (admin only). */
+export async function setSellerVerification(
+  sellerId: string,
+  status: SellerVerificationStatus,
+): Promise<void> {
+  await apiRequest(`${ADMIN_PATH}/sellers/${sellerId}/verification`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+/** Invite a producer: creates a seller account + profile, returns its temp password. */
+export async function inviteSeller(
+  payload: InviteSellerPayload,
+): Promise<SellerInviteResult> {
+  return apiRequest<SellerInviteResult>(`${ADMIN_PATH}/sellers/invite`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

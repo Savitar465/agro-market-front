@@ -146,8 +146,38 @@ article.agro-card {
   color: var(--ink);
   text-decoration: underline;
 }
+.agro-fav {
+  border: none;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    transform 0.1s;
+}
 .agro-fav:hover {
   color: var(--danger);
+}
+.agro-fav:active {
+  transform: scale(0.88);
+}
+.agro-fav-active {
+  color: var(--danger) !important;
+}
+.agro-fav-active svg {
+  fill: var(--danger);
+}
+.agro-toast {
+  animation: agrotoastin 0.22s ease-out;
+}
+@keyframes agrotoastin {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .agro-btn {

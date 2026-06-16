@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -58,6 +59,16 @@ export class UpdateProductDto {
   @IsNumber()
   @Min(0)
   rating?: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  season?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsBoolean()
+  featured?: boolean;
 
   @ApiProperty({ required: false, enum: ProductStatus })
   @IsOptional()

@@ -2,7 +2,7 @@ import { apiRequest } from "@/lib/services/http-client";
 
 const PAYMENTS_PATH = "/payments";
 
-export type PaymentMethod = "card" | "qr";
+export type PaymentMethod = "card" | "qr" | "cash";
 
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "CANCELED";
 

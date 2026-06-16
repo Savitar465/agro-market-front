@@ -61,6 +61,7 @@ export class ProductsRepository implements IProductRepository {
       minRating,
       minStock,
       unit,
+      featured,
       lat,
       lng,
       maxDistanceKm,
@@ -108,6 +109,9 @@ export class ProductsRepository implements IProductRepository {
     }
     if (unit) {
       queryBuilder.andWhere('LOWER(product.unit) = LOWER(:unit)', { unit });
+    }
+    if (featured !== undefined) {
+      queryBuilder.andWhere('product.featured = :featured', { featured });
     }
 
     if (hasUserCoords) {

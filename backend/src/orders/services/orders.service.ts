@@ -65,6 +65,15 @@ export class OrdersService implements IOrdersService {
     await this.repo.setStatus(order.id, OrderStatus.CANCELED, order.userId);
   }
 
+  async confirmCashOnDelivery(orderId: string): Promise<void> {
+    const order = await this.repo.findById(orderId);
+    // Only confirm an order still awaiting payment; never reopen a settled one.
+    if (!order || order.status !== OrderStatus.PENDING_PAYMENT) {
+      return;
+    }
+    await this.repo.setStatus(order.id, OrderStatus.PROCESSING, order.userId);
+  }
+
   findMine(userId: string, query?: OrdersQueryDto): Promise<Order[]> {
     return this.repo.findByUser(userId, this.toDateRange(query));
   }

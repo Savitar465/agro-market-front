@@ -33,6 +33,7 @@ export type OrderResponse = {
   itemCount: number;
   shipping?: ShippingDetails | null;
   paidAt?: string | null;
+  estimatedDeliveryAt?: string | null;
   createDateTime?: string;
   items?: OrderItemResponse[];
   user?: { id: string; name?: string; email?: string };
@@ -82,6 +83,34 @@ export async function getSalesOrders(
   return apiRequest<OrderResponse[]>(`${ORDERS_PATH}/sales`, {
     method: "GET",
     query: dateFilterQuery(filter),
+  });
+}
+
+export type SellerSalesBar = { date: string; total: number };
+
+export type SellerBestSeller = {
+  productId: string | null;
+  name: string;
+  image: string | null;
+  quantity: number;
+  revenue: number;
+};
+
+export type SellerAnalytics = {
+  weekSales: number;
+  newOrders: number;
+  rating: number | null;
+  activeProducts: number;
+  monthRevenue: number;
+  avgTicket: number;
+  weeklyBars: SellerSalesBar[];
+  bestSellers: SellerBestSeller[];
+};
+
+/** Sales analytics ("Resumen") for the authenticated seller. */
+export async function getSellerAnalytics(): Promise<SellerAnalytics> {
+  return apiRequest<SellerAnalytics>(`${ORDERS_PATH}/sales/analytics`, {
+    method: "GET",
   });
 }
 

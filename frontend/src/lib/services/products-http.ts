@@ -14,6 +14,8 @@ type CreateProductDto = {
   category: string;
   stock?: number;
   rating?: number;
+  season?: string | null;
+  featured?: boolean;
   status?: ProductStatus;
   sellerId?: string;
 };
@@ -54,6 +56,8 @@ function toCreateDto(
     category: product.category,
     stock: product.stock,
     rating: product.rating,
+    season: product.season,
+    featured: product.featured,
     status: product.status,
     // Only forward a real seller id; the backend derives the seller from the
     // authenticated user when this is omitted.
@@ -75,6 +79,8 @@ function toUpdateDto(product: ProductPayload): UpdateProductDto {
     category: product.category,
     stock: product.stock,
     rating: product.rating,
+    season: product.season,
+    featured: product.featured,
     status: product.status,
   };
 }
@@ -96,6 +102,8 @@ export function normalizeProduct(raw: ApiProduct): Product {
     category: raw.category || "Pantry",
     stock: raw.stock !== undefined ? Number(raw.stock) : undefined,
     rating: raw.rating !== undefined ? Number(raw.rating) : undefined,
+    season: raw.season ?? undefined,
+    featured: raw.featured ?? undefined,
     status: raw.status,
     distanceKm:
       raw.distanceKm !== undefined && raw.distanceKm !== null
@@ -137,6 +145,8 @@ export type SearchProductsParams = {
   lng?: number;
   /** Only products whose seller is within this radius (km). Requires lat/lng. */
   maxDistanceKm?: number;
+  /** Only curated "Destacados de la semana" products. */
+  featured?: boolean;
   sortBy?: "name" | "price" | "rating" | "createDateTime" | "distance";
   sortOrder?: "ASC" | "DESC";
   page?: number;

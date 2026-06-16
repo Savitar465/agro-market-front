@@ -168,6 +168,48 @@ export default function Page() {
                     <Icon name="chevD" size={14} />
                   </div>
                 </div>
+
+                <div>
+                  <label htmlFor="season" className="agro-label">
+                    Temporada{" "}
+                    <span style={{ color: "var(--faint)" }}>(opcional)</span>
+                  </label>
+                  <input
+                    {...register("season")}
+                    type="text"
+                    id="season"
+                    placeholder="Ej. Verano, Invierno…"
+                    className="agro-field"
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 9,
+                    alignSelf: "end",
+                    paddingBottom: 10,
+                  }}
+                >
+                  <input
+                    {...register("featured")}
+                    type="checkbox"
+                    id="featured"
+                    style={{
+                      width: 17,
+                      height: 17,
+                      accentColor: "var(--primary)",
+                    }}
+                  />
+                  <label
+                    htmlFor="featured"
+                    className="agro-label"
+                    style={{ margin: 0, cursor: "pointer" }}
+                  >
+                    Destacar esta semana
+                  </label>
+                </div>
               </div>
             </section>
 

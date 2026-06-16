@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
+import ProductReviews from "@/components/products/ProductReviews";
 import RecommendationsSection from "@/components/products/RecommendationsSection";
 import {
   Button,
@@ -14,6 +15,10 @@ import {
   StockBadge,
 } from "@/components/ui";
 import { categoryMeta } from "@/lib/catalog";
+import {
+  estimatedDeliveryFromNow,
+  formatDeliveryEstimate,
+} from "@/lib/delivery";
 import { formatCurrency, formatCurrencyShort } from "@/lib/format";
 import { calculateDistance, formatDistance } from "@/lib/geo";
 import { getSimilarProducts } from "@/lib/services/recommendations-http";
@@ -39,7 +44,14 @@ const Map = dynamic(() => import("@/components/map/Map"), {
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { products, productsLoading, addToCart, userCoords } = useStore();
+  const {
+    products,
+    productsLoading,
+    addToCart,
+    userCoords,
+    isFavorite,
+    toggleFavorite,
+  } = useStore();
   const product = products.find((p) => p.id === id);
   const router = useRouter();
   const [qty, setQty] = useState(1);
@@ -323,6 +335,18 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             </Button>
           </div>
 
+          <Button
+            variant="outline"
+            full
+            icon="heart"
+            onClick={() => toggleFavorite(product.id)}
+            className={isFavorite(product.id) ? "agro-fav-active" : undefined}
+          >
+            {isFavorite(product.id)
+              ? "Guardado para después"
+              : "Guardar para después"}
+          </Button>
+
           {/* Trust strip */}
           <div
             style={{
@@ -463,14 +487,33 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           ))}
 
         {tab === "delivery" && (
-          <p style={{ margin: 0 }}>
-            Realiza tu pedido antes de las 18:00 y recíbelo al día siguiente en
-            tu zona. Entregamos en frío para mantener la frescura
-            {product.seller?.location
-              ? ` desde ${product.seller.location}`
-              : ""}
-            .
-          </p>
+          <div style={{ margin: 0 }}>
+            <p
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                margin: "0 0 10px",
+                color: "var(--primary)",
+                fontWeight: 600,
+              }}
+            >
+              <Icon name="truck" size={18} />
+              Si hacés tu pedido ahora, lo recibís{" "}
+              {formatDeliveryEstimate(estimatedDeliveryFromNow()) ??
+                "muy pronto"}
+              .
+            </p>
+            <p style={{ margin: 0 }}>
+              Realiza tu pedido antes de las 18:00 y recíbelo al día siguiente
+              en tu zona (no entregamos los domingos). Entregamos en frío para
+              mantener la frescura
+              {product.seller?.location
+                ? ` desde ${product.seller.location}`
+                : ""}
+              .
+            </p>
+          </div>
         )}
       </div>
 
@@ -504,6 +547,9 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           />
         </div>
       )}
+
+      {/* Product reviews + submission */}
+      <ProductReviews productId={product.id} />
 
       {/* AI: content-based similar products (with natural-language rationale) */}
       <RecommendationsSection

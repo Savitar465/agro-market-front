@@ -14,6 +14,7 @@ import { Order, OrderShipping } from '../entities/order.entity';
 import { OrderItem } from '../entities/order-item.entity';
 import { Cart } from '../../cart/entities/cart.entity';
 import { OrderStatus } from '../entities/order-status.enum';
+import { computeEstimatedDelivery } from '../../common/delivery/delivery';
 import {
   IOrdersRepository,
   OrderDateRange,
@@ -74,6 +75,9 @@ export class OrdersRepository implements IOrdersRepository {
       existing.currency = currency;
       existing.itemCount = itemCount;
       existing.shipping = shipping ?? existing.shipping ?? null;
+      // Keep the original estimate; only fill it for older orders missing one.
+      existing.estimatedDeliveryAt =
+        existing.estimatedDeliveryAt ?? computeEstimatedDelivery(new Date());
       existing.lastChangedBy = userId;
       existing.items = this.buildItems(activeItems, userId);
       await this.orderRepo.save(existing);
@@ -90,6 +94,7 @@ export class OrdersRepository implements IOrdersRepository {
       currency,
       itemCount,
       shipping: shipping ?? null,
+      estimatedDeliveryAt: computeEstimatedDelivery(new Date()),
       createdBy: userId,
       lastChangedBy: userId,
       items: this.buildItems(activeItems, userId),

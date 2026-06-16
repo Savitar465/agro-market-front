@@ -15,8 +15,9 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ORDERS_SERVICE } from '../../common/tokens';
+import { ORDERS_SERVICE, SELLER_ANALYTICS_SERVICE } from '../../common/tokens';
 import { IOrdersService } from '../services/orders.service.interface';
+import { ISellerAnalyticsService } from '../services/seller-analytics.service.interface';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 import { OrdersQueryDto } from '../dto/orders-query.dto';
 import { Roles } from '../../auth/rbac/roles.decorator';
@@ -30,6 +31,8 @@ export class OrdersController {
   constructor(
     @Inject(ORDERS_SERVICE)
     private readonly ordersService: IOrdersService,
+    @Inject(SELLER_ANALYTICS_SERVICE)
+    private readonly sellerAnalytics: ISellerAnalyticsService,
   ) {}
 
   @Get()
@@ -53,6 +56,17 @@ export class OrdersController {
     @Query() query: OrdersQueryDto,
   ) {
     return this.ordersService.findSales(req.user, query);
+  }
+
+  @Get('sales/analytics')
+  @Roles(Role.Admin, Role.Seller)
+  @ApiOperation({
+    summary: 'Sales analytics for the authenticated seller (resumen)',
+  })
+  @ApiResponse({ status: 200, description: 'Seller analytics returned' })
+  @ApiResponse({ status: 403, description: 'No seller profile' })
+  salesAnalytics(@Request() req: { user: AuthenticatedUser }) {
+    return this.sellerAnalytics.getForUser(req.user);
   }
 
   @Get(':orderId')

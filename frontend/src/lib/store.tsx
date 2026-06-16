@@ -20,6 +20,12 @@ import {
   updateCartItem as updateCartItemRequest,
 } from "@/lib/services/cart-http";
 import {
+  addFavorite as addFavoriteRequest,
+  getFavoriteIds as getFavoriteIdsRequest,
+  getFavorites as getFavoritesRequest,
+  removeFavorite as removeFavoriteRequest,
+} from "@/lib/services/favorites-http";
+import {
   createProduct as createProductRequest,
   deleteProduct as deleteProductRequest,
   getMyProducts as getMyProductsRequest,
@@ -32,6 +38,7 @@ import {
   getSellers as getSellersRequest,
   toStoreSeller,
 } from "@/lib/services/sellers-http";
+import { useToast } from "@/lib/toast";
 
 export type CartItem = {
   itemId: string;
@@ -68,6 +75,12 @@ export type StoreState = {
   removeFromCart: (itemId: string) => Promise<void>;
   updateCartQty: (itemId: string, qty: number) => Promise<void>;
   clearCart: () => Promise<void>;
+  favoriteIds: Set<string>;
+  favorites: Product[];
+  favoritesLoading: boolean;
+  refreshFavorites: () => Promise<void>;
+  isFavorite: (productId: string) => boolean;
+  toggleFavorite: (productId: string) => Promise<void>;
   userCoords: Coordinates | null;
   setUserCoords: (coords: Coordinates | null) => void;
   locationLoading: boolean;
@@ -111,6 +124,7 @@ export function StoreProvider({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const { isAuthenticated } = useAuth();
+  const toastApi = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState<boolean>(true);
   const [productsError, setProductsError] = useState<string | null>(null);
@@ -122,6 +136,9 @@ export function StoreProvider({
   const [cartTotal, setCartTotal] = useState<number>(0);
   const [cartLoading, setCartLoading] = useState<boolean>(false);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [favorites, setFavorites] = useState<Product[]>([]);
+  const [favoritesLoading, setFavoritesLoading] = useState<boolean>(false);
   const [userCoords, setUserCoordsState] = useState<Coordinates | null>(null);
   const [locationLoading, setLocationLoading] = useState<boolean>(false);
   const [locationError, setLocationError] = useState<string | null>(null);
@@ -263,6 +280,30 @@ export function StoreProvider({
     }
   }, [isAuthenticated, products]);
 
+  const refreshFavorites = useCallback(async () => {
+    if (!isAuthenticated) {
+      setFavoriteIds(new Set());
+      setFavorites([]);
+      return;
+    }
+
+    setFavoritesLoading(true);
+    try {
+      const [ids, products] = await Promise.all([
+        getFavoriteIdsRequest(),
+        getFavoritesRequest(),
+      ]);
+      setFavoriteIds(new Set(ids));
+      setFavorites(products);
+    } catch {
+      // Non-fatal: favorites are supplementary to browsing the catalog.
+      setFavoriteIds(new Set());
+      setFavorites([]);
+    } finally {
+      setFavoritesLoading(false);
+    }
+  }, [isAuthenticated]);
+
   useEffect(() => {
     void refreshProducts();
   }, [refreshProducts]);
@@ -279,6 +320,10 @@ export function StoreProvider({
       setCartTotal(0);
     }
   }, [isAuthenticated, refreshCart]);
+
+  useEffect(() => {
+    void refreshFavorites();
+  }, [refreshFavorites]);
 
   const addProduct = useCallback(
     async (product: ProductPayload, sellerId?: string) => {
@@ -349,6 +394,68 @@ export function StoreProvider({
     [],
   );
 
+  const isFavorite = useCallback(
+    (productId: string) => favoriteIds.has(productId),
+    [favoriteIds],
+  );
+
+  const toggleFavorite = useCallback(
+    async (productId: string) => {
+      if (!isAuthenticated) {
+        toastApi.error("Iniciá sesión para guardar tus favoritos.");
+        return;
+      }
+
+      const wasFavorite = favoriteIds.has(productId);
+      // Optimistically flip the heart so the UI feels instant; revert on error.
+      setFavoriteIds((prev) => {
+        const next = new Set(prev);
+        if (wasFavorite) {
+          next.delete(productId);
+        } else {
+          next.add(productId);
+        }
+        return next;
+      });
+
+      try {
+        if (wasFavorite) {
+          await removeFavoriteRequest(productId);
+          setFavorites((prev) => prev.filter((item) => item.id !== productId));
+          toastApi.info("Quitado de favoritos");
+        } else {
+          await addFavoriteRequest(productId);
+          const product = products.find((item) => item.id === productId);
+          if (product) {
+            setFavorites((prev) =>
+              prev.some((item) => item.id === productId)
+                ? prev
+                : [product, ...prev],
+            );
+          }
+          toastApi.success("Guardado en favoritos");
+        }
+      } catch (error) {
+        // Revert the optimistic toggle.
+        setFavoriteIds((prev) => {
+          const next = new Set(prev);
+          if (wasFavorite) {
+            next.add(productId);
+          } else {
+            next.delete(productId);
+          }
+          return next;
+        });
+        toastApi.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo actualizar tus favoritos.",
+        );
+      }
+    },
+    [isAuthenticated, favoriteIds, products, toastApi],
+  );
+
   const addSeller = useCallback((name: string) => {
     const newSeller: Seller = { id: `${Date.now()}`, name, productIds: [] };
     setSellers((prev) => [newSeller, ...prev]);
@@ -357,27 +464,32 @@ export function StoreProvider({
   const addToCart = useCallback(
     async (productId: string, qty: number = 1) => {
       if (!isAuthenticated) {
-        alert("Please login to add items to cart");
+        toastApi.error("Iniciá sesión para agregar productos al carrito.");
         return;
       }
 
       const product = products.find((item) => item.id === productId);
 
       if (product?.stock !== undefined && product.stock < qty) {
-        alert(`Only ${product.stock} items left in stock`);
+        toastApi.error(`Solo quedan ${product.stock} unidades en stock.`);
         return;
       }
 
       try {
         await addCartItemRequest({ productId, quantity: qty });
         await refreshCart();
+        toastApi.success(
+          product ? `${product.name} añadido al carrito` : "Añadido al carrito",
+        );
       } catch (error) {
-        alert(
-          error instanceof Error ? error.message : "Unable to add item to cart",
+        toastApi.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo agregar al carrito.",
         );
       }
     },
-    [isAuthenticated, products, refreshCart],
+    [isAuthenticated, products, refreshCart, toastApi],
   );
 
   const removeFromCart = useCallback(
@@ -390,14 +502,14 @@ export function StoreProvider({
         await removeCartItemRequest(itemId);
         await refreshCart();
       } catch (error) {
-        alert(
+        toastApi.error(
           error instanceof Error
             ? error.message
-            : "Unable to remove item from cart",
+            : "No se pudo quitar el producto del carrito.",
         );
       }
     },
-    [isAuthenticated, refreshCart],
+    [isAuthenticated, refreshCart, toastApi],
   );
 
   const updateCartQty = useCallback(
@@ -410,12 +522,14 @@ export function StoreProvider({
         await updateCartItemRequest(itemId, { quantity: qty });
         await refreshCart();
       } catch (error) {
-        alert(
-          error instanceof Error ? error.message : "Unable to update cart item",
+        toastApi.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo actualizar el producto del carrito.",
         );
       }
     },
-    [isAuthenticated, refreshCart],
+    [isAuthenticated, refreshCart, toastApi],
   );
 
   const clearCart = useCallback(async () => {
@@ -428,9 +542,13 @@ export function StoreProvider({
       setCart([]);
       setCartTotal(0);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Unable to clear cart");
+      toastApi.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo vaciar el carrito.",
+      );
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, toastApi]);
 
   const value = useMemo<StoreState>(
     () => ({
@@ -459,6 +577,12 @@ export function StoreProvider({
       removeFromCart,
       updateCartQty,
       clearCart,
+      favoriteIds,
+      favorites,
+      favoritesLoading,
+      refreshFavorites,
+      isFavorite,
+      toggleFavorite,
       userCoords,
       setUserCoords,
       locationLoading,
@@ -484,6 +608,12 @@ export function StoreProvider({
       removeFromCart,
       updateCartQty,
       clearCart,
+      favoriteIds,
+      favorites,
+      favoritesLoading,
+      refreshFavorites,
+      isFavorite,
+      toggleFavorite,
       userCoords,
       setUserCoords,
       locationLoading,

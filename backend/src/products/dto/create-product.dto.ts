@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -59,6 +60,22 @@ export class CreateProductDto {
   @IsNumber()
   @Min(0)
   rating?: number;
+
+  @ApiProperty({
+    required: false,
+    description: 'Season label for the "De temporada" badge (e.g. "Verano").',
+  })
+  @IsOptional()
+  @IsString()
+  season?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'Mark as a curated "Destacado de la semana" product.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  featured?: boolean;
 
   @ApiProperty({
     required: false,

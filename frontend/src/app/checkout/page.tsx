@@ -135,6 +135,13 @@ export default function Page() {
         return;
       }
 
+      // Cash on delivery: the order is already committed server-side; go
+      // straight to the confirmation page (no online payment step).
+      if (method === "cash") {
+        router.push(`/checkout/success?payment=${result.paymentId}`);
+        return;
+      }
+
       // Card: hand off to the hosted payment page (Stripe) or, in mock mode,
       // the local simulated-payment screen.
       if (result.mock) {
@@ -331,6 +338,14 @@ export default function Page() {
                 title="Pago con QR"
                 description="Escanea un código QR para pagar desde tu teléfono."
               />
+              <MethodOption
+                value="cash"
+                icon="truck"
+                checked={method === "cash"}
+                onChange={() => setMethod("cash")}
+                title="Efectivo contra entrega"
+                description="Pagás en efectivo al recibir tu pedido."
+              />
             </div>
           </section>
         </div>
@@ -482,7 +497,9 @@ export default function Page() {
                 ? "Procesando…"
                 : method === "qr"
                   ? "Generar QR de pago"
-                  : "Pagar ahora"}
+                  : method === "cash"
+                    ? "Confirmar pedido"
+                    : "Pagar ahora"}
             </Button>
           </div>
         </aside>

@@ -25,6 +25,12 @@ export interface IOrdersService {
   /** Cancels the still-pending order tied to a payment (idempotent). */
   cancelByPaymentId(paymentId: string): Promise<void>;
 
+  /**
+   * Confirms a cash-on-delivery order: moves it from PENDING_PAYMENT straight to
+   * PROCESSING (no online payment), so the seller can fulfill it. Idempotent.
+   */
+  confirmCashOnDelivery(orderId: string): Promise<void>;
+
   /** Order history for the authenticated buyer, newest first. */
   findMine(userId: string, query?: OrdersQueryDto): Promise<Order[]>;
 

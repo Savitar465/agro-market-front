@@ -1,15 +1,34 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { randomBytes } from 'crypto';
+import { ObjectLiteral, Repository } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Product } from '../../products/entities/product.entity';
 import { Order } from '../../orders/entities/order.entity';
 import { Seller } from '../../sellers/entities/seller.entity';
+import { SellerVerificationStatus } from '../../sellers/entities/seller-verification-status.enum';
 import { Role } from '../../auth/rbac/role.enum';
 import { OrderStatus } from '../../orders/entities/order-status.enum';
 import { ProductStatus } from '../../products/entities/product-status.enum';
+import { SELLERS_SERVICE, USERS_SERVICE } from '../../common/tokens';
+import { IUsersService } from '../../users/services/users.service.interface';
+import { ISellerService } from '../../sellers/services/sellers.service.interface';
 import { IAdminService } from './admin.service.interface';
-import { AdminOverview } from '../dto/admin-overview.types';
+import {
+  AdminMonthly,
+  AdminMonthlyStat,
+  AdminOverview,
+  AdminSellerRow,
+  SellerInviteResult,
+} from '../dto/admin-overview.types';
+import { InviteSellerDto } from '../dto/invite-seller.dto';
+
+/** Builds a strong temporary password (upper + lower + digit + symbol). */
+function generateTempPassword(): string {
+  // hex gives lowercase letters + digits; the fixed affixes guarantee an
+  // uppercase letter and a symbol so it passes strong-password policies.
+  return `Ag${randomBytes(5).toString('hex')}!9`;
+}
 
 /** Order states that represent captured revenue (everything past payment). */
 const PAID_STATUSES = [
@@ -32,23 +51,118 @@ export class AdminService implements IAdminService {
     private readonly orders: Repository<Order>,
     @InjectRepository(Seller)
     private readonly sellers: Repository<Seller>,
+    @Inject(USERS_SERVICE)
+    private readonly usersService: IUsersService,
+    @Inject(SELLERS_SERVICE)
+    private readonly sellersService: ISellerService,
   ) {}
 
   async getOverview(): Promise<AdminOverview> {
     const [userStats, recentUsers] = await this.buildUserSection();
     const [productStats, recentProducts] = await this.buildProductSection();
     const [orderStats, recentOrders] = await this.buildOrderSection();
-    const sellerTotal = await this.sellers.count();
+    const [sellerTotal, sellerVerified, sellerPending] = await Promise.all([
+      this.sellers.count(),
+      this.sellers.count({
+        where: { verificationStatus: SellerVerificationStatus.VERIFIED },
+      }),
+      this.sellers.count({
+        where: { verificationStatus: SellerVerificationStatus.PENDING },
+      }),
+    ]);
+    const monthly = await this.buildMonthlySection();
 
     return {
       users: userStats,
       products: productStats,
       orders: orderStats,
-      sellers: { total: sellerTotal },
+      sellers: {
+        total: sellerTotal,
+        verified: sellerVerified,
+        pending: sellerPending,
+      },
+      monthly,
       recentUsers,
       recentOrders,
       recentProducts,
     };
+  }
+
+  /** GMV + orders + new buyers/producers this month, each with a MoM delta. */
+  private async buildMonthlySection(): Promise<AdminMonthly> {
+    const now = new Date();
+    const startThis = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+    );
+    const startPrev = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
+    );
+    const startNext = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+    );
+
+    const [gmvCur, gmvPrev, ordCur, ordPrev, buyCur, buyPrev, proCur, proPrev] =
+      await Promise.all([
+        this.gmvBetween(startThis, startNext),
+        this.gmvBetween(startPrev, startThis),
+        this.countCreatedBetween(this.orders, 'o', startThis, startNext),
+        this.countCreatedBetween(this.orders, 'o', startPrev, startThis),
+        this.countNewBuyersBetween(startThis, startNext),
+        this.countNewBuyersBetween(startPrev, startThis),
+        this.countCreatedBetween(this.sellers, 's', startThis, startNext),
+        this.countCreatedBetween(this.sellers, 's', startPrev, startThis),
+      ]);
+
+    return {
+      gmv: this.toMonthlyStat(gmvCur, gmvPrev),
+      orders: this.toMonthlyStat(ordCur, ordPrev),
+      newBuyers: this.toMonthlyStat(buyCur, buyPrev),
+      newProducers: this.toMonthlyStat(proCur, proPrev),
+    };
+  }
+
+  private toMonthlyStat(current: number, previous: number): AdminMonthlyStat {
+    // No baseline (previous = 0) → deltaPct is null so the UI shows "nuevo"
+    // instead of a misleading +100%.
+    const deltaPct =
+      previous === 0
+        ? null
+        : Math.round(((current - previous) / previous) * 100);
+    return { current, previous, deltaPct };
+  }
+
+  /** Captured revenue (paid+ orders) created within [from, to). */
+  private async gmvBetween(from: Date, to: Date): Promise<number> {
+    const row = await this.orders
+      .createQueryBuilder('o')
+      .select('COALESCE(SUM(o.total), 0)', 'sum')
+      .where('o.status IN (:...statuses)', { statuses: PAID_STATUSES })
+      .andWhere('o.createDateTime >= :from', { from })
+      .andWhere('o.createDateTime < :to', { to })
+      .getRawOne<{ sum: string }>();
+    return Number(row?.sum) || 0;
+  }
+
+  private countCreatedBetween<T extends ObjectLiteral>(
+    repo: Repository<T>,
+    alias: string,
+    from: Date,
+    to: Date,
+  ): Promise<number> {
+    return repo
+      .createQueryBuilder(alias)
+      .where(`${alias}.createDateTime >= :from`, { from })
+      .andWhere(`${alias}.createDateTime < :to`, { to })
+      .getCount();
+  }
+
+  private countNewBuyersBetween(from: Date, to: Date): Promise<number> {
+    return this.users
+      .createQueryBuilder('u')
+      .where('u.createDateTime >= :from', { from })
+      .andWhere('u.createDateTime < :to', { to })
+      .andWhere(':role = ANY(u.roles)', { role: Role.User })
+      .getCount();
   }
 
   /** Every non-archived product across all sellers, any publication status. */
@@ -58,6 +172,96 @@ export class AdminService implements IAdminService {
       order: { createDateTime: 'DESC' },
       relations: ['seller'],
     });
+  }
+
+  async findAllSellers(): Promise<AdminSellerRow[]> {
+    const sellers = await this.sellers.find({
+      where: { isArchived: false },
+      order: { createDateTime: 'DESC' },
+      relations: ['user'],
+    });
+
+    // One grouped count keeps the product tally a single query for all sellers.
+    const counts = await this.products
+      .createQueryBuilder('p')
+      .select('p.sellerId', 'sellerId')
+      .addSelect('COUNT(*)', 'count')
+      .where('p.isArchived = false')
+      .andWhere('p.sellerId IS NOT NULL')
+      .groupBy('p.sellerId')
+      .getRawMany<{ sellerId: string; count: string }>();
+    const countBySeller = new Map(
+      counts.map((row) => [row.sellerId, Number(row.count) || 0]),
+    );
+
+    return sellers.map((seller) => ({
+      id: seller.id,
+      name: seller.name,
+      location: seller.location,
+      region: seller.region ?? undefined,
+      verificationStatus: seller.verificationStatus,
+      verifiedAt: seller.verifiedAt ?? null,
+      productCount: countBySeller.get(seller.id) ?? 0,
+      ownerName: seller.user?.name,
+      ownerEmail: seller.user?.email,
+      createDateTime: seller.createDateTime,
+    }));
+  }
+
+  async setSellerVerification(
+    sellerId: string,
+    status: SellerVerificationStatus,
+  ): Promise<Seller> {
+    const seller = await this.sellers.findOne({
+      where: { id: sellerId, isArchived: false },
+    });
+    if (!seller) {
+      throw new NotFoundException(`Seller ${sellerId} not found`);
+    }
+
+    seller.verificationStatus = status;
+    // Stamp the approval time only when actually approving; clear it otherwise.
+    seller.verifiedAt =
+      status === SellerVerificationStatus.VERIFIED ? new Date() : null;
+    return this.sellers.save(seller);
+  }
+
+  async inviteSeller(
+    dto: InviteSellerDto,
+    adminUserId: string,
+  ): Promise<SellerInviteResult> {
+    const temporaryPassword = generateTempPassword();
+
+    // Create the login account first (UsersService hashes the password and
+    // rejects duplicate usernames), then the linked seller profile.
+    const user = await this.usersService.create({
+      name: dto.name,
+      username: dto.username,
+      email: dto.email,
+      password: temporaryPassword,
+      roles: [Role.User, Role.Seller],
+    });
+
+    const seller = await this.sellersService.create(
+      {
+        name: dto.name,
+        location: dto.location,
+        region: dto.region,
+        userId: user.id,
+      },
+      adminUserId,
+    );
+
+    return {
+      sellerId: seller.id,
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+      },
+      temporaryPassword,
+    };
   }
 
   private async buildUserSection(): Promise<

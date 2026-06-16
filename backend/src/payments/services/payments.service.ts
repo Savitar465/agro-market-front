@@ -81,6 +81,40 @@ export class PaymentsService implements IPaymentsService {
     const successUrl = `${this.config.frontendUrl}/checkout/success?payment=${payment.id}`;
     const cancelUrl = `${this.config.frontendUrl}/cart`;
 
+    // Cash on delivery: there is no online payment step. Commit the order now
+    // (reserve stock, close the cart) and confirm it for the seller; the buyer
+    // settles in cash on arrival, so the payment stays PENDING until then.
+    if (method === PaymentMethod.CASH) {
+      payment.provider = 'cash';
+      try {
+        await this.cartService.checkout(userId);
+      } catch (error) {
+        this.logger.error(
+          `Cash order ${order.id}: cart checkout failed: ${
+            error instanceof Error ? error.message : String(error)
+          }. Manual reconciliation required.`,
+        );
+        payment.internalComment =
+          'Cash order placed but cart checkout failed — reconcile.';
+      }
+      await this.ordersService.confirmCashOnDelivery(order.id);
+
+      payment.sessionId = null;
+      payment.checkoutUrl = successUrl;
+      await this.paymentRepo.save(payment);
+
+      return {
+        paymentId: payment.id,
+        orderId: order.id,
+        sessionId: null,
+        url: successUrl,
+        method,
+        amount,
+        currency,
+        mock: this.stripe.isMock,
+      };
+    }
+
     const session = await this.stripe.createCheckoutSession({
       currency,
       customerEmail: cart.user?.email,

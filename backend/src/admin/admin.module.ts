@@ -7,9 +7,15 @@ import { User } from '../users/entities/user.entity';
 import { Product } from '../products/entities/product.entity';
 import { Order } from '../orders/entities/order.entity';
 import { Seller } from '../sellers/entities/seller.entity';
+import { UsersModule } from '../users/users.module';
+import { SellersModule } from '../sellers/sellers.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Product, Order, Seller])],
+  imports: [
+    TypeOrmModule.forFeature([User, Product, Order, Seller]),
+    UsersModule,
+    SellersModule,
+  ],
   controllers: [AdminController],
   providers: [{ provide: ADMIN_SERVICE, useClass: AdminService }],
 })

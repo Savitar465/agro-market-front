@@ -21,28 +21,40 @@ function StatCard({
   value,
   tone,
   sub,
+  delta,
 }: {
   icon: IconName;
   label: string;
   value: number | string;
   tone: number;
   sub?: string;
+  delta?: React.ReactNode;
 }) {
   return (
     <div className="agro-panel" style={{ padding: 18 }}>
-      <span
+      <div
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
-          background: `oklch(94% 0.05 ${tone})`,
-          color: `oklch(45% 0.12 ${tone})`,
-          display: "grid",
-          placeItems: "center",
+          display: "flex",
+          alignItems: "start",
+          justifyContent: "space-between",
+          gap: 8,
         }}
       >
-        <Icon name={icon} size={20} />
-      </span>
+        <span
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            background: `oklch(94% 0.05 ${tone})`,
+            color: `oklch(45% 0.12 ${tone})`,
+            display: "grid",
+            placeItems: "center",
+          }}
+        >
+          <Icon name={icon} size={20} />
+        </span>
+        {delta}
+      </div>
       <div
         style={{
           fontFamily: "var(--display)",
@@ -63,6 +75,78 @@ function StatCard({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function Pill({
+  children,
+  color,
+  background,
+}: {
+  children: React.ReactNode;
+  color: string;
+  background: string;
+}) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 3,
+        fontSize: 11.5,
+        fontWeight: 700,
+        padding: "3px 8px",
+        borderRadius: 999,
+        whiteSpace: "nowrap",
+        color,
+        background,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Month-over-month percentage delta as a colored ▲/▼ pill. */
+function GrowthPill({ pct }: { pct: number | null }) {
+  if (pct === null) {
+    return (
+      <Pill color="var(--accent-ink)" background="var(--accent)">
+        Nuevo
+      </Pill>
+    );
+  }
+  if (pct === 0) {
+    return (
+      <Pill color="var(--muted)" background="var(--surface-2)">
+        ± 0%
+      </Pill>
+    );
+  }
+  const up = pct > 0;
+  return (
+    <Pill
+      color={up ? "var(--primary)" : "var(--danger)"}
+      background={up ? "var(--primary-soft)" : "oklch(95% 0.04 25)"}
+    >
+      {up ? "▲" : "▼"} {Math.abs(pct)}%
+    </Pill>
+  );
+}
+
+/** "+N este mes" pill for cumulative counts (new producers / buyers). */
+function CountPill({ count }: { count: number }) {
+  if (count <= 0) {
+    return (
+      <Pill color="var(--muted)" background="var(--surface-2)">
+        sin altas
+      </Pill>
+    );
+  }
+  return (
+    <Pill color="var(--primary)" background="var(--primary-soft)">
+      +{count} este mes
+    </Pill>
   );
 }
 
@@ -259,6 +343,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      {/* KPIs del mes con crecimiento mensual */}
       <div
         className="agro-stat-grid"
         style={{
@@ -268,12 +353,48 @@ export default function AdminDashboardPage() {
         }}
       >
         <StatCard
-          icon="user"
-          label="Usuarios"
-          value={data.users.total}
-          tone={250}
-          sub={`${data.users.active} activos · ${data.users.suspended} suspendidos`}
+          icon="tag"
+          label="GMV del mes"
+          value={formatCurrency(data.monthly.gmv.current)}
+          tone={40}
+          sub={`Mes anterior: ${formatCurrency(data.monthly.gmv.previous)}`}
+          delta={<GrowthPill pct={data.monthly.gmv.deltaPct} />}
         />
+        <StatCard
+          icon="clipboard"
+          label="Pedidos del mes"
+          value={data.monthly.orders.current}
+          tone={75}
+          sub={`Mes anterior: ${data.monthly.orders.previous}`}
+          delta={<GrowthPill pct={data.monthly.orders.deltaPct} />}
+        />
+        <StatCard
+          icon="store"
+          label="Productores"
+          value={data.sellers.total}
+          tone={150}
+          sub={`${data.sellers.verified} verif. · ${data.sellers.pending} pend.`}
+          delta={<CountPill count={data.monthly.newProducers.current} />}
+        />
+        <StatCard
+          icon="user"
+          label="Compradores"
+          value={data.users.consumers}
+          tone={250}
+          sub={`${data.users.total} usuarios en total`}
+          delta={<CountPill count={data.monthly.newBuyers.current} />}
+        />
+      </div>
+
+      {/* Totales acumulados */}
+      <div
+        className="agro-stat-grid"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(4,1fr)",
+          gap: 14,
+        }}
+      >
         <StatCard
           icon="box"
           label="Productos"
@@ -283,17 +404,24 @@ export default function AdminDashboardPage() {
         />
         <StatCard
           icon="clipboard"
-          label="Pedidos"
+          label="Pedidos totales"
           value={data.orders.total}
           tone={75}
           sub={`${data.orders.byStatus.PAID ?? 0} pagados`}
         />
         <StatCard
           icon="tag"
-          label="Ingresos"
+          label="Ingresos totales"
           value={formatCurrency(data.orders.revenue)}
           tone={40}
-          sub="Pedidos pagados"
+          sub="Histórico de pedidos pagados"
+        />
+        <StatCard
+          icon="user"
+          label="Usuarios"
+          value={data.users.total}
+          tone={250}
+          sub={`${data.users.active} activos · ${data.users.suspended} suspendidos`}
         />
       </div>
 
@@ -308,10 +436,36 @@ export default function AdminDashboardPage() {
         <OrdersByStatusChart byStatus={data.orders.byStatus} />
 
         <div className="agro-panel">
-          <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700 }}>
-            Catálogo y vendedores
-          </h3>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              margin: "0 0 16px",
+            }}
+          >
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
+              Catálogo y productores
+            </h3>
+            <Link
+              href="/admin/sellers"
+              className="agro-textlink"
+              style={{ fontSize: 13 }}
+            >
+              Gestionar productores
+            </Link>
+          </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <SupervisionRow
+              label="Productores verificados"
+              value={data.sellers.verified}
+              tone="var(--primary)"
+            />
+            <SupervisionRow
+              label="Pendientes de verificación"
+              value={data.sellers.pending}
+              tone="var(--accent-ink)"
+            />
             <SupervisionRow
               label="Productos publicados"
               value={data.products.published}
@@ -326,11 +480,6 @@ export default function AdminDashboardPage() {
               label="Sin stock"
               value={data.products.outOfStock}
               tone="var(--accent-ink)"
-            />
-            <SupervisionRow
-              label="Vendedores registrados"
-              value={data.sellers.total}
-              tone="oklch(45% 0.12 250)"
             />
             <SupervisionRow
               label="Consumidores"

@@ -2,10 +2,14 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import ProductCard from "@/components/products/ProductCard";
 import { Badge, Button, Icon, ImageTile, Stars } from "@/components/ui";
 import { calculateDistance, formatDistance } from "@/lib/geo";
+import {
+  getSellerReviews,
+  type ReviewSummary,
+} from "@/lib/services/reviews-http";
 import { useStore } from "@/lib/store";
 
 const Map = dynamic(() => import("@/components/map/Map"), {
@@ -32,10 +36,26 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   const { sellers, products, userCoords } = useStore();
   const sellerProducts = products.filter((p) => p.seller?.id === id);
 
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(
+    null,
+  );
+  useEffect(() => {
+    let active = true;
+    getSellerReviews(id)
+      .then((result) => active && setReviewSummary(result.summary))
+      .catch(() => {
+        /* reviews are supplementary; ignore load errors */
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   // Prefer the registered seller profile, but fall back to the seller info
   // carried on the products so storefronts work even when the seller
   // directory has not loaded.
-  const seller = sellers.find((s) => s.id === id) ?? sellerProducts[0]?.seller;
+  const richProfile = sellers.find((s) => s.id === id);
+  const seller = richProfile ?? sellerProducts[0]?.seller;
 
   if (!seller) {
     return (
@@ -132,7 +152,9 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               >
                 {seller.name}
               </h1>
-              <Badge icon="award">Verificado</Badge>
+              {richProfile?.verificationStatus === "VERIFIED" && (
+                <Badge icon="award">Verificado</Badge>
+              )}
             </div>
             <p
               style={{
@@ -146,11 +168,30 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               }}
             >
               <Icon name="pin" size={15} />
-              {seller.location ?? "Ubicación no especificada"}
+              {richProfile?.region ??
+                seller.location ??
+                "Ubicación no especificada"}
               {distance !== null && (
                 <span>· a {formatDistance(distance)} de tu ubicación</span>
               )}
+              {richProfile?.since && <span>· desde {richProfile.since}</span>}
             </p>
+            {richProfile?.tags && richProfile.tags.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 7,
+                  marginTop: 12,
+                }}
+              >
+                {richProfile.tags.map((tag) => (
+                  <Badge key={tag} icon="tag">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
           <div
             style={{
@@ -160,12 +201,19 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               alignItems: "end",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <Stars value={4.8} size={16} />
-              <span style={{ color: "var(--muted)", fontSize: 13 }}>
-                (valoración)
+            {reviewSummary && reviewSummary.count > 0 ? (
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <Stars value={reviewSummary.average ?? 0} size={16} />
+                <span style={{ color: "var(--muted)", fontSize: 13 }}>
+                  ({reviewSummary.count}{" "}
+                  {reviewSummary.count === 1 ? "reseña" : "reseñas"})
+                </span>
+              </div>
+            ) : (
+              <span style={{ color: "var(--faint)", fontSize: 13 }}>
+                Sin reseñas todavía
               </span>
-            </div>
+            )}
           </div>
         </div>
 
@@ -188,13 +236,55 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
                 fontSize: 15,
                 lineHeight: 1.65,
                 margin: 0,
+                whiteSpace: "pre-line",
               }}
             >
-              En {seller.name} cultivamos con dedicación para llevar lo más
-              fresco del campo directo a tu mesa. Cada cosecha refleja el
-              trabajo de pequeños productores comprometidos con la calidad y el
-              comercio justo.
+              {richProfile?.story ??
+                `En ${seller.name} cultivamos con dedicación para llevar lo más fresco del campo directo a tu mesa. Cada cosecha refleja el trabajo de pequeños productores comprometidos con la calidad y el comercio justo.`}
             </p>
+
+            {richProfile?.practices && richProfile.practices.length > 0 && (
+              <div style={{ marginTop: 20 }}>
+                <h3
+                  style={{ fontSize: 16, fontWeight: 650, margin: "0 0 10px" }}
+                >
+                  Prácticas de cultivo
+                </h3>
+                <ul
+                  style={{
+                    listStyle: "none",
+                    padding: 0,
+                    margin: 0,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 8,
+                  }}
+                >
+                  {richProfile.practices.map((practice) => (
+                    <li
+                      key={practice}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontSize: 13.5,
+                        color: "var(--ink)",
+                        background: "var(--primary-soft)",
+                        padding: "6px 12px",
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Icon
+                        name="leaf"
+                        size={14}
+                        style={{ color: "var(--primary)" }}
+                      />
+                      {practice}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <h3
               style={{
