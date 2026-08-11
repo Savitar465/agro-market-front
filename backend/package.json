@@ -18,6 +18,7 @@
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/config/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/config/database/data-source.ts",
     "seed": "ts-node -r tsconfig-paths/register src/config/database/seed.ts",
+    "seed:demo": "ts-node -r tsconfig-paths/register src/config/database/seed-demo.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",

@@ -132,7 +132,21 @@ más cambia: el motor no conoce el proveedor.
 GEMINI_API_KEY=           # vacío = modo mock (sin coste, plantilla)
 GEMINI_MODEL=gemini-2.0-flash
 GEMINI_TIMEOUT_MS=8000
+GEMINI_MOCK=              # true = fuerza mock aunque haya key; false = fuerza
+                          # llamada real; vacío = decide según haya key o no
 ```
+
+**Mock en dev, real en producción.** `GEMINI_MOCK` tiene prioridad sobre la
+key, así que el flujo recomendado es:
+
+| Entorno    | `GEMINI_API_KEY` | `GEMINI_MOCK` | Resultado                   |
+| ---------- | ---------------- | ------------- | --------------------------- |
+| Desarrollo | (la key real)    | `true`        | plantilla, sin coste ni red |
+| Producción | (la key real)    | sin definir   | llamada real a Gemini       |
+
+El `.env` local (gitignored) lleva `GEMINI_MOCK=true`; el entorno de producción
+simplemente no define la variable. `explanationBy` en la respuesta dice cuál de
+los dos se usó (`mock` | `gemini`), que es la forma rápida de verificarlo.
 
 ---
 

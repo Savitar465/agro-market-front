@@ -132,12 +132,20 @@ class ConfigService {
       this.getValue('GEMINI_TIMEOUT_MS', false) || '8000',
       10,
     );
+    // GEMINI_MOCK overrides the key-based default, so a dev machine can keep a
+    // working key in .env and still run offline/free (GEMINI_MOCK=true) while
+    // production — which simply doesn't set the flag — calls the real API.
+    // GEMINI_MOCK=false forces real calls when a key is present.
+    const mockEnv = (this.getValue('GEMINI_MOCK', false) || '').toLowerCase();
+    const mock =
+      mockEnv === 'true' ? true : mockEnv === 'false' ? false : apiKey.length === 0;
     return {
       apiKey,
       model,
       timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : 8000,
-      // Mock mode is active whenever no API key is configured.
-      mock: apiKey.length === 0,
+      // Mock mode: forced by GEMINI_MOCK, else active when no key is configured.
+      // A forced-real config with no key still degrades to the template output.
+      mock: mock || apiKey.length === 0,
     };
   }
 
